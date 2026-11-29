@@ -79,36 +79,6 @@ function handleLogout() {
  * @param {string} message - Pesan yang ingin ditampilkan
  * @param {string} type - Tipe notifikasi ('success', 'error', 'warning')
  */
-function showNotification(message, type = "success") {
-  // 1. Hapus notifikasi lama jika masih ada (mencegah tumpukan)
-  const existingNotification = document.getElementById("customNotification");
-  if (existingNotification) {
-    existingNotification.remove();
-  }
-
-  // 2. Buat elemen notifikasi baru
-  const notification = document.createElement("div");
-  notification.id = "customNotification";
-  notification.className = type; // Menambahkan class 'success', 'error', atau 'warning'
-
-  // 3. Isi dengan HTML (styling diambil dari file CSS, bukan di sini)
-  notification.innerHTML = `
-    <p>${message}</p>
-    <button class="close-btn" onclick="this.parentElement.remove()" aria-label="Tutup">×</button>
-  `;
-
-  // 4. Masukkan ke dalam body
-  document.body.appendChild(notification);
-
-  // 5. Auto close setelah 3 detik dengan animasi fade out
-  setTimeout(() => {
-    if (notification.parentElement) {
-      notification.style.opacity = "0";
-      notification.style.transition = "opacity 0.3s ease";
-      setTimeout(() => notification.remove(), 300);
-    }
-  }, 3000);
-}
 
 /**
  * Mengubah state tombol menjadi loading saat proses berjalan

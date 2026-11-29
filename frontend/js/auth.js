@@ -277,11 +277,7 @@ if (registerForm) {
 
       if (result.status === "success") {
         console.log("✅ Registrasi berhasil!");
-        if (typeof showNotification === "function") {
-          showNotification(result.message, "success");
-        } else {
-          alert(result.message);
-        }
+        alert(result.message);
 
         setTimeout(() => {
           window.location.href = "login.html";
@@ -338,13 +334,6 @@ if (forgotForm) {
       const result = await response.json();
 
       if (result.status === "success") {
-        // Tampilkan pesan sukses
-        if (typeof showNotification === "function") {
-          showNotification(result.message, "success");
-        } else {
-          alert(result.message);
-        }
-
         // Email sudah terkirim, tampilkan pesan sukses saja
         alert(result.message);
       } else {
@@ -428,11 +417,7 @@ if (resetForm) {
       const result = await response.json();
 
       if (result.status === "success") {
-        if (typeof showNotification === "function") {
-          showNotification(result.message, "success");
-        } else {
-          alert(result.message);
-        }
+        alert(result.message);
 
         setTimeout(() => {
           window.location.href = "login.html";
