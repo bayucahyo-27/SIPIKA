@@ -135,12 +135,12 @@ if (loginForm) {
           window.location.href = "../admin/dashboard.html";
         }
       } else {
-        // Tampilkan error DARI DATABASE di kolom yang tepat
-        if (result.message.toLowerCase().includes("email")) {
+        // Tampilkan error berdasarkan field dari backend
+        if (result.field === "email") {
           showError("email", result.message);
-        } else if (result.message.toLowerCase().includes("password")) {
+        } else if (result.field === "password") {
           showError("password", result.message);
-        } else if (result.message.toLowerCase().includes("akses")) {
+        } else if (result.field === "role") {
           showError("role", result.message);
         } else {
           alert(result.message);

@@ -54,6 +54,112 @@ function initDatasetPage() {
   let currentPage = 1;
   let totalPages = 1; // <-- dari const jadi let, biar dinamis
 
+  // ==========================================
+  // MEMUAT DATA MASTER DARI DATABASE
+  // ==========================================
+
+  // Fungsi untuk mengambil referensi berdasarkan jenis data
+  async function loadPetugasReference(endpoint, elementIds) {
+    try {
+      // Memanggil API Data Master
+      const response = await fetch(
+        `${window.location.origin}/SIPIKA/backend/master-data/${endpoint}`,
+      );
+
+      const result = await response.json();
+
+      // Memastikan API berhasil memberikan data
+      if (!response.ok || result.status !== "success") {
+        throw new Error(result.message || "Gagal mengambil data referensi");
+      }
+
+      // Memasukkan data ke dropdown yang sesuai
+      elementIds.forEach(({ id, placeholder, isFilter }) => {
+        const select = document.getElementById(id);
+        if (!select) return;
+
+        // Menyimpan pilihan sebelumnya, misalnya saat edit data
+        const previousValue = select.value;
+
+        // Menghapus pilihan lama
+        select.innerHTML = "";
+
+        // Membuat pilihan default
+        const defaultOption = document.createElement("option");
+        defaultOption.value = "";
+        defaultOption.textContent = placeholder;
+
+        if (!isFilter) {
+          defaultOption.disabled = true;
+        }
+
+        select.appendChild(defaultOption);
+
+        // Menampilkan data referensi dari database
+        (result.data || []).forEach((item) => {
+          const option = document.createElement("option");
+          option.value = item.nama;
+          option.textContent = item.nama;
+          select.appendChild(option);
+        });
+
+        // Mempertahankan nilai lama jika sedang mengedit data
+        if (
+          previousValue &&
+          !Array.from(select.options).some(
+            (option) => option.value === previousValue,
+          )
+        ) {
+          const oldOption = document.createElement("option");
+          oldOption.value = previousValue;
+          oldOption.textContent = previousValue;
+          select.appendChild(oldOption);
+        }
+
+        // Mengembalikan pilihan sebelumnya
+        if (previousValue) {
+          select.value = previousValue;
+        }
+      });
+    } catch (error) {
+      // Menampilkan kesalahan jika API gagal
+      console.error(`Gagal memuat referensi ${endpoint}:`, error);
+      throw error;
+    }
+  }
+
+  // Memuat empat jenis referensi secara bersamaan
+  const referencesReady = Promise.all([
+    // Referensi jenis ikan
+    loadPetugasReference("ikan", [
+      { id: "filterJenis", placeholder: "Jenis Ikan: Semua", isFilter: true },
+      { id: "inputJenis", placeholder: "Pilih Jenis Ikan", isFilter: false },
+    ]),
+
+    // Referensi alat tangkap
+    loadPetugasReference("alat", [
+      { id: "filterAlat", placeholder: "Alat Tangkap: Semua", isFilter: true },
+      { id: "inputAlat", placeholder: "Pilih Alat Tangkap", isFilter: false },
+    ]),
+
+    // Referensi wilayah
+    loadPetugasReference("wilayah", [
+      { id: "filterWilayah", placeholder: "Wilayah: Semua", isFilter: true },
+      { id: "inputWilayah", placeholder: "Pilih Wilayah", isFilter: false },
+    ]),
+
+    // Referensi musim
+    loadPetugasReference("musim", [
+      { id: "filterMusim", placeholder: "Musim: Semua", isFilter: true },
+      { id: "inputMusim", placeholder: "Pilih Musim", isFilter: false },
+    ]),
+  ]);
+
+  // Menangani jika proses pemuatan referensi mengalami kegagalan
+  referencesReady.catch((error) => {
+    console.error("Referensi Data Master gagal dimuat:", error);
+  });
+
   // --- FUNGSI LOAD DATA DARI BACKEND (READ) ---
   async function loadData() {
     const apiUrl = window.location.origin + "/SIPIKA/backend/data-produksi";
@@ -143,7 +249,15 @@ function initDatasetPage() {
   }
 
   // --- FUNGSI MODAL (TAMBAH & EDIT) ---
-  window.openModal = function (mode, btn = null) {
+  // Membuka modal setelah data referensi selesai dimuat
+  window.openModal = async function (mode, btn = null) {
+    // Menunggu proses pemuatan Data Master
+    try {
+      await referencesReady;
+    } catch (error) {
+      alert("Gagal memuat Data Master. Silakan muat ulang halaman.");
+      return;
+    }
     const modal = document.getElementById("dataModal");
     const title = document.getElementById("modalTitle");
 
@@ -782,9 +896,9 @@ function initProfilPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          userId: userData.id,
           currentPassword: currentPassword,
           newPassword: newPassword,
+          confirmPassword: confirmPassword,
         }),
       });
 

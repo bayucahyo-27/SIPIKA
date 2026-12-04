@@ -65,11 +65,15 @@ class User {
     // ==========================================
     // Fungsi Login
     // ==========================================
+    
+    // ==========================================
+    // Fungsi Login
+    // ==========================================
     public function login() {
-        // Cari berdasarkan EMAIL saja
-        $query = "SELECT id, nama_lengkap, email, password, role, status 
-                  FROM " . $this->table . " 
-                  WHERE email = :email 
+        // Cari berdasarkan email
+        $query = "SELECT id, nama_lengkap, email, password, role, status
+                  FROM " . $this->table . "
+                  WHERE email = :email
                   LIMIT 1";
 
         $stmt = $this->conn->prepare($query);
@@ -78,26 +82,30 @@ class User {
 
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        if ($row) {
-            // Cek status akun
-            if ($row['status'] == 'Nonaktif') {
-                return "nonaktif";
-            }
-
-            // Cek password
-            if (password_verify($this->password, $row['password'])) {
-                // Login berhasil, simpan data ke properti object
-                $this->id = $row['id'];
-                $this->nama_lengkap = $row['nama_lengkap'];
-                $this->email = $row['email'];
-                $this->role = $row['role'];
-                return true;
-            }
+        // Jika email tidak ditemukan
+        if (!$row) {
+            return "email_tidak_ditemukan";
         }
-        
-        // Jika email tidak ditemukan atau password salah
-        return false;
+
+        // Periksa password
+        if (!password_verify($this->password, $row['password'])) {
+            return "password_salah";
+        }
+
+        // Periksa status akun setelah password benar
+        if ($row['status'] == 'Nonaktif') {
+            return "nonaktif";
+        }
+
+        // Login berhasil, simpan data pengguna
+        $this->id = $row['id'];
+        $this->nama_lengkap = $row['nama_lengkap'];
+        $this->email = $row['email'];
+        $this->role = $row['role'];
+
+        return true;
     }
+
 
         // Cek apakah email ada di database
     public function emailExists() {

@@ -60,10 +60,13 @@ class AuthController {
         if ($result === true) {
             if ($user->role !== $data->role) {
                 http_response_code(403);
-                echo json_encode(["status" => "error", "message" => "Akun ini tidak memiliki akses sebagai " . ucfirst($data->role) . "!"]);
+                echo json_encode([
+                    "status" => "error",
+                    "field" => "role",
+                    "message" => "Akun ini tidak memiliki akses sebagai " . ucfirst($data->role) . "!"
+                ]);
                 return;
             }
-
 
             // Buat sesi server setelah login berhasil
             if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -89,13 +92,31 @@ class AuthController {
                     "role" => $user->role
                 ]
             ]);
+        
+        } else if ($result === "email_tidak_ditemukan") {
+            http_response_code(401);
+            echo json_encode([
+                "status" => "error",
+                "field" => "email",
+                "message" => "Email tidak ditemukan!"
+            ]);
+
+        } else if ($result === "password_salah") {
+            http_response_code(401);
+            echo json_encode([
+                "status" => "error",
+                "field" => "password",
+                "message" => "Password salah!"
+            ]);
+
         } else if ($result === "nonaktif") {
             http_response_code(403);
-            echo json_encode(["status" => "error", "message" => "Akun Anda telah dinonaktifkan. Hubungi admin."]);
-        } else {
-            http_response_code(401);
-            echo json_encode(["status" => "error", "message" => "Email atau password salah!"]);
+            echo json_encode([
+                "status" => "error",
+                "message" => "Akun Anda telah dinonaktifkan. Hubungi admin."
+            ]);
         }
+
     }
 
     // ==========================================
@@ -226,14 +247,19 @@ class AuthController {
             session_start();
         }
 
-        if (empty($_SESSION["user_id"]) || ($_SESSION["role"] ?? "") !== "admin") {
-            http_response_code(403);
-            echo json_encode([
-                "status" => "error",
-                "message" => "Akses hanya untuk Admin yang sudah login."
-            ]);
-            return;
-        }
+        $role = strtolower($_SESSION["role"] ?? "");
+
+    if (
+        empty($_SESSION["user_id"]) ||
+        !in_array($role, ["admin", "petugas"], true)
+    ) {
+        http_response_code(403);
+        echo json_encode([
+            "status" => "error",
+            "message" => "Akses hanya untuk pengguna yang sudah login."
+    ]);
+    return;
+}
 
         $data = json_decode(file_get_contents("php://input"));
 
