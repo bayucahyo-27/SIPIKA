@@ -358,8 +358,13 @@ function initDatasetPage() {
     const musim = document.getElementById("inputMusim").value.trim();
     const produksi = document.getElementById("inputProduksi").value.trim();
 
-    if (!jenis || !alat || !wilayah || !musim || !produksi || isNaN(produksi)) {
-      alert("Mohon lengkapi semua field dengan benar!");
+    if (!produksi) {
+      alert("Produksi wajib diisi!");
+      return;
+    }
+
+    if (isNaN(produksi) || Number(produksi) < 0) {
+      alert("Produksi harus berupa angka yang valid!");
       return;
     }
 

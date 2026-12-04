@@ -519,7 +519,7 @@
 
           <!-- TAB 1: INPUT MANUAL -->
           <div id="tabManual" class="tab-content active">
-            <form id="datasetForm" onsubmit="saveData(event)">
+            <form id="datasetForm" onsubmit="saveData(event)" novalidate>
               <div class="form-group">
                 <label for="inputJenis">Jenis Ikan</label>
                 <select id="inputJenis" required>
@@ -553,7 +553,6 @@
                 <input
                   type="number"
                   id="inputProduksi"
-                  required
                   min="0"
                   placeholder="Contoh: 1200"
                 />

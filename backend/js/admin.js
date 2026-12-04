@@ -4,61 +4,54 @@
 // ==========================================
 
 document.addEventListener("DOMContentLoaded", function () {
+  // Mengambil elemen statistik Dashboard
+  const totalPengguna = document.getElementById("totalPengguna");
+  const totalPetugas = document.getElementById("totalPetugas");
+  const totalNelayan = document.getElementById("totalNelayan");
 
-    // Mengambil elemen statistik Dashboard
-    const totalPengguna = document.getElementById("totalPengguna");
-    const totalPetugas = document.getElementById("totalPetugas");
-    const totalNelayan = document.getElementById("totalNelayan");
+  // Hanya berjalan pada halaman Dashboard Admin
+  if (!totalPengguna || !totalPetugas || !totalNelayan) {
+    return;
+  }
 
-    // Hanya berjalan pada halaman Dashboard Admin
-    if (!totalPengguna || !totalPetugas || !totalNelayan) {
-        return;
+  // Mengambil statistik dari backend
+  async function loadDashboardStats() {
+    try {
+      const response = await fetch("/SIPIKA/backend/admin/dashboard", {
+        method: "GET",
+        credentials: "same-origin",
+        headers: {
+          Accept: "application/json",
+        },
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || result.status !== "success") {
+        throw new Error(
+          result.message || "Gagal mengambil statistik dashboard.",
+        );
+      }
+
+      // Memperbarui angka statistik
+      totalPengguna.textContent = Number(
+        result.data.total_pengguna,
+      ).toLocaleString("id-ID");
+
+      totalPetugas.textContent = Number(
+        result.data.total_petugas,
+      ).toLocaleString("id-ID");
+
+      totalNelayan.textContent = Number(
+        result.data.total_nelayan,
+      ).toLocaleString("id-ID");
+    } catch (error) {
+      console.error("Kesalahan Dashboard Admin:", error);
     }
+  }
 
-    // Mengambil statistik dari backend
-    async function loadDashboardStats() {
-
-        try {
-
-            const response = await fetch(
-                "/SIPIKA/backend/admin/dashboard",
-                {
-                    method: "GET",
-                    credentials: "same-origin",
-                    headers: {
-                        "Accept": "application/json"
-                    }
-                }
-            );
-
-            const result = await response.json();
-
-            if (!response.ok || result.status !== "success") {
-                throw new Error(
-                    result.message || "Gagal mengambil statistik dashboard."
-                );
-            }
-
-            // Memperbarui angka statistik
-            totalPengguna.textContent =
-                Number(result.data.total_pengguna).toLocaleString("id-ID");
-
-            totalPetugas.textContent =
-                Number(result.data.total_petugas).toLocaleString("id-ID");
-
-            totalNelayan.textContent =
-                Number(result.data.total_nelayan).toLocaleString("id-ID");
-
-        } catch (error) {
-
-            console.error("Kesalahan Dashboard Admin:", error);
-
-        }
-    }
-
-    // Memuat statistik ketika halaman dibuka
-    loadDashboardStats();
-
+  // Memuat statistik ketika halaman dibuka
+  loadDashboardStats();
 });
 
 /* =========================================
@@ -67,300 +60,266 @@ document.addEventListener("DOMContentLoaded", function () {
 ========================================= */
 
 document.addEventListener("DOMContentLoaded", function () {
+  // =========================================
+  // 1. MENGAMBIL ELEMEN HTML
+  // =========================================
 
-    // =========================================
-    // 1. MENGAMBIL ELEMEN HTML
-    // =========================================
+  const searchInput = document.getElementById("search-user");
+  const roleFilter = document.getElementById("filter-role");
+  const statusFilter = document.getElementById("filter-status");
 
-    const searchInput = document.getElementById("search-user");
-    const roleFilter = document.getElementById("filter-role");
-    const statusFilter = document.getElementById("filter-status");
+  const tableBody = document.querySelector(".user-table tbody");
 
-    const tableBody = document.querySelector(".user-table tbody");
+  const paginationButtons = document.querySelector(".pagination-buttons");
 
-    const paginationButtons = document.querySelector(
-        ".pagination-buttons"
-    );
+  const paginationLabel = document.querySelector(".user-pagination span");
 
-    const paginationLabel = document.querySelector(
-        ".user-pagination span"
-    );
+  const addUserButton = document.querySelector(".btn-add-user");
+  const addUserModal = document.getElementById("addUserModal");
+  const closeAddModal = document.getElementById("closeAddModal");
+  const cancelAddModal = document.getElementById("cancelAddModal");
+  const addUserForm = document.getElementById("addUserForm");
+  const editUserModal = document.getElementById("editUserModal");
+  const closeEditModal = document.getElementById("closeEditModal");
+  const cancelEditModal = document.getElementById("cancelEditModal");
+  const editUserForm = document.getElementById("editUserForm");
 
-    const addUserButton = document.querySelector(".btn-add-user");
-    const addUserModal = document.getElementById("addUserModal");
-    const closeAddModal = document.getElementById("closeAddModal");
-    const cancelAddModal = document.getElementById("cancelAddModal");
-    const addUserForm = document.getElementById("addUserForm");
-    const editUserModal = document.getElementById("editUserModal");
-    const closeEditModal = document.getElementById("closeEditModal");
-    const cancelEditModal = document.getElementById("cancelEditModal");
-    const editUserForm = document.getElementById("editUserForm");
+  let selectedUserId = null;
 
-    let selectedUserId = null;
-
-    if (editUserModal && closeEditModal && cancelEditModal && editUserForm) {
-
-        function closeEditUserModal() {
-            editUserModal.setAttribute("hidden", "");
-            editUserForm.reset();
-            selectedUserId = null;
-        }
-
-        closeEditModal.addEventListener("click", closeEditUserModal);
-
-        cancelEditModal.addEventListener("click", closeEditUserModal);
-
-        editUserModal.addEventListener("click", function (event) {
-            if (event.target === editUserModal) {
-                closeEditUserModal();
-            }
-        });
-
-        editUserForm.addEventListener("submit", async function (event) {
-            event.preventDefault();
-
-            if (!selectedUserId) {
-                showMessage("Pengguna tidak ditemukan!");
-                return;
-            }
-
-            const name = document.getElementById("editUserName").value.trim();
-            const username = document.getElementById("editUsername").value.trim();
-            const email = document.getElementById("editUserEmail").value.trim();
-            const role = document.getElementById("editUserRole").value;
-
-            if (!name || !username || !email) {
-                showMessage("Nama, username, dan email wajib diisi!");
-                return;
-            }
-
-            try {
-                const response = await fetch(
-                    ADMIN_API_URL + "/" + selectedUserId,
-                    {
-                        method: "PUT",
-                        credentials: "same-origin",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify({
-                            nama_lengkap: name,
-                            username: username,
-                            email: email,
-                            role: role
-                        })
-                    }
-                );
-
-                const result = await response.json();
-
-                if (!response.ok || result.status !== "success") {
-                    throw new Error(
-                        result.message || "Gagal memperbarui pengguna."
-                    );
-                }
-
-                showMessage(result.message);
-
-                closeEditUserModal();
-
-                await loadUsers(currentPage);
-                await loadUserStatistics();
-
-            } catch (error) {
-                showMessage(error.message);
-            }
-        });
-
+  if (editUserModal && closeEditModal && cancelEditModal && editUserForm) {
+    function closeEditUserModal() {
+      editUserModal.setAttribute("hidden", "");
+      editUserForm.reset();
+      selectedUserId = null;
     }
 
-    // Hanya berjalan pada halaman Kelola Pengguna
-    if (
-        !tableBody ||
-        !searchInput ||
-        !roleFilter ||
-        !statusFilter
-    ) {
+    closeEditModal.addEventListener("click", closeEditUserModal);
+
+    cancelEditModal.addEventListener("click", closeEditUserModal);
+
+    editUserModal.addEventListener("click", function (event) {
+      if (event.target === editUserModal) {
+        closeEditUserModal();
+      }
+    });
+
+    editUserForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
+
+      if (!selectedUserId) {
+        showMessage("Pengguna tidak ditemukan!");
         return;
-    }
+      }
 
-    // Alamat API backend
-    const ADMIN_API_URL = "/SIPIKA/backend/admin/users";
+      const name = document.getElementById("editUserName").value.trim();
+      const username = document.getElementById("editUsername").value.trim();
+      const email = document.getElementById("editUserEmail").value.trim();
+      const role = document.getElementById("editUserRole").value;
 
-    // Pengaturan pagination
-    const pageSize = 10;
-    let currentPage = 1;
-    let totalPages = 1;
+      if (!name || !username || !email) {
+        showMessage("Nama, username, dan email wajib diisi!");
+        return;
+      }
 
-    // =========================================
-    // 2. FUNGSI NOTIFIKASI
-    // =========================================
-
-    function showMessage(message) {
-        alert(message);
-    }
-
-    // =========================================
-    // 3. FUNGSI FORMAT TANGGAL
-    // =========================================
-
-    function formatDate(dateValue) {
-
-        if (!dateValue) return "-";
-
-        const date = new Date(
-            dateValue.replace(" ", "T")
-        );
-
-        if (isNaN(date.getTime())) {
-            return dateValue;
-        }
-
-        return date.toLocaleDateString("id-ID", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric"
+      try {
+        const response = await fetch(ADMIN_API_URL + "/" + selectedUserId, {
+          method: "PUT",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            nama_lengkap: name,
+            username: username,
+            email: email,
+            role: role,
+          }),
         });
-    }
 
-    // =========================================
-    // 4. MENGAMBIL STATISTIK PENGGUNA
-    // =========================================
+        const result = await response.json();
 
-    async function loadUserStatistics() {
-
-        try {
-
-            const response = await fetch(
-                ADMIN_API_URL + "/statistics",
-                {
-                    method: "GET",
-                    credentials: "same-origin"
-                }
-            );
-
-            const result = await response.json();
-
-            if (!response.ok || result.status !== "success") {
-                throw new Error(
-                    result.message || "Gagal mengambil statistik pengguna."
-                );
-            }
-
-            const statistics = result.data;
-
-            const totalElement = document.querySelector(
-                ".stat-total .stat-info h3"
-            );
-
-            const officerElement = document.querySelector(
-                ".stat-officer .stat-info h3"
-            );
-
-            const fishermanElement = document.querySelector(
-                ".stat-fisherman .stat-info h3"
-            );
-
-            const inactiveElement = document.querySelector(
-                ".stat-inactive .stat-info h3"
-            );
-
-            if (totalElement) {
-                totalElement.textContent = statistics.total_pengguna;
-            }
-
-            if (officerElement) {
-                officerElement.textContent = statistics.total_petugas;
-            }
-
-            if (fishermanElement) {
-                fishermanElement.textContent = statistics.total_nelayan;
-            }
-
-            if (inactiveElement) {
-                inactiveElement.textContent = statistics.total_nonaktif;
-            }
-
-        } catch (error) {
-
-            console.error("Statistik pengguna:", error);
-
+        if (!response.ok || result.status !== "success") {
+          throw new Error(result.message || "Gagal memperbarui pengguna.");
         }
+
+        showMessage(result.message);
+
+        closeEditUserModal();
+
+        await loadUsers(currentPage);
+        await loadUserStatistics();
+      } catch (error) {
+        showMessage(error.message);
+      }
+    });
+  }
+
+  // Hanya berjalan pada halaman Kelola Pengguna
+  if (!tableBody || !searchInput || !roleFilter || !statusFilter) {
+    return;
+  }
+
+  // Alamat API backend
+  const ADMIN_API_URL = "/SIPIKA/backend/admin/users";
+
+  // Pengaturan pagination
+  const pageSize = 10;
+  let currentPage = 1;
+  let totalPages = 1;
+
+  // =========================================
+  // 2. FUNGSI NOTIFIKASI
+  // =========================================
+
+  function showMessage(message) {
+    alert(message);
+  }
+
+  // =========================================
+  // 3. FUNGSI FORMAT TANGGAL
+  // =========================================
+
+  function formatDate(dateValue) {
+    if (!dateValue) return "-";
+
+    const date = new Date(dateValue.replace(" ", "T"));
+
+    if (isNaN(date.getTime())) {
+      return dateValue;
     }
 
-    // =========================================
-    // 5. MEMBUAT BARIS PENGGUNA
-    // =========================================
+    return date.toLocaleDateString("id-ID", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  }
 
-    function createUserRow(user, number) {
+  // =========================================
+  // 4. MENGAMBIL STATISTIK PENGGUNA
+  // =========================================
 
-        const row = document.createElement("tr");
+  async function loadUserStatistics() {
+    try {
+      const response = await fetch(ADMIN_API_URL + "/statistics", {
+        method: "GET",
+        credentials: "same-origin",
+      });
 
-        // Simpan ID pengguna pada baris
-        row.dataset.userId = user.id;
+      const result = await response.json();
 
-        // Nomor urut
-        const numberCell = document.createElement("td");
-        numberCell.textContent = number;
-        row.appendChild(numberCell);
+      if (!response.ok || result.status !== "success") {
+        throw new Error(
+          result.message || "Gagal mengambil statistik pengguna.",
+        );
+      }
 
-        // Nama lengkap
-        const nameCell = document.createElement("td");
-        nameCell.textContent = user.nama_lengkap || "-";
-        row.appendChild(nameCell);
+      const statistics = result.data;
 
-        // Username
-        const usernameCell = document.createElement("td");
-        usernameCell.textContent = user.username || "-";
-        row.appendChild(usernameCell);
+      const totalElement = document.querySelector(".stat-total .stat-info h3");
 
-        // Email
-        const emailCell = document.createElement("td");
-        emailCell.textContent = user.email || "-";
-        row.appendChild(emailCell);
+      const officerElement = document.querySelector(
+        ".stat-officer .stat-info h3",
+      );
 
-        // Role
-        const roleCell = document.createElement("td");
-        const roleBadge = document.createElement("span");
+      const fishermanElement = document.querySelector(
+        ".stat-fisherman .stat-info h3",
+      );
 
-        const role = user.role.toLowerCase();
+      const inactiveElement = document.querySelector(
+        ".stat-inactive .stat-info h3",
+      );
 
-        roleBadge.className = role === "petugas"
-            ? "user-badge badge-petugas"
-            : "user-badge badge-nelayan";
+      if (totalElement) {
+        totalElement.textContent = statistics.total_pengguna;
+      }
 
-        roleBadge.textContent =
-            role === "petugas" ? "Petugas" : "Nelayan";
+      if (officerElement) {
+        officerElement.textContent = statistics.total_petugas;
+      }
 
-        roleCell.appendChild(roleBadge);
-        row.appendChild(roleCell);
+      if (fishermanElement) {
+        fishermanElement.textContent = statistics.total_nelayan;
+      }
 
-        // Status
-        const statusCell = document.createElement("td");
-        const statusBadge = document.createElement("span");
+      if (inactiveElement) {
+        inactiveElement.textContent = statistics.total_nonaktif;
+      }
+    } catch (error) {
+      console.error("Statistik pengguna:", error);
+    }
+  }
 
-        const isActive = user.status === "Aktif";
+  // =========================================
+  // 5. MEMBUAT BARIS PENGGUNA
+  // =========================================
 
-        statusBadge.className = isActive
-            ? "user-badge badge-aktif"
-            : "user-badge badge-nonaktif";
+  function createUserRow(user, number) {
+    const row = document.createElement("tr");
 
-        statusBadge.textContent = isActive
-            ? "Aktif"
-            : "Tidak Aktif";
+    // Simpan ID pengguna pada baris
+    row.dataset.userId = user.id;
 
-        statusCell.appendChild(statusBadge);
-        row.appendChild(statusCell);
+    // Nomor urut
+    const numberCell = document.createElement("td");
+    numberCell.textContent = number;
+    row.appendChild(numberCell);
 
-        // Tanggal dibuat
-        const dateCell = document.createElement("td");
-        dateCell.textContent = formatDate(user.created_at);
-        row.appendChild(dateCell);
+    // Nama lengkap
+    const nameCell = document.createElement("td");
+    nameCell.textContent = user.nama_lengkap || "-";
+    row.appendChild(nameCell);
 
-        // Tombol aksi
-        const actionCell = document.createElement("td");
+    // Username
+    const usernameCell = document.createElement("td");
+    usernameCell.textContent = user.username || "-";
+    row.appendChild(usernameCell);
 
-        actionCell.innerHTML = `
+    // Email
+    const emailCell = document.createElement("td");
+    emailCell.textContent = user.email || "-";
+    row.appendChild(emailCell);
+
+    // Role
+    const roleCell = document.createElement("td");
+    const roleBadge = document.createElement("span");
+
+    const role = user.role.toLowerCase();
+
+    roleBadge.className =
+      role === "petugas"
+        ? "user-badge badge-petugas"
+        : "user-badge badge-nelayan";
+
+    roleBadge.textContent = role === "petugas" ? "Petugas" : "Nelayan";
+
+    roleCell.appendChild(roleBadge);
+    row.appendChild(roleCell);
+
+    // Status
+    const statusCell = document.createElement("td");
+    const statusBadge = document.createElement("span");
+
+    const isActive = user.status === "Aktif";
+
+    statusBadge.className = isActive
+      ? "user-badge badge-aktif"
+      : "user-badge badge-nonaktif";
+
+    statusBadge.textContent = isActive ? "Aktif" : "Tidak Aktif";
+
+    statusCell.appendChild(statusBadge);
+    row.appendChild(statusCell);
+
+    // Tanggal dibuat
+    const dateCell = document.createElement("td");
+    dateCell.textContent = formatDate(user.created_at);
+    row.appendChild(dateCell);
+
+    // Tombol aksi
+    const actionCell = document.createElement("td");
+
+    actionCell.innerHTML = `
             <div class="user-action-buttons">
 
                 <button type="button"
@@ -391,20 +350,19 @@ document.addEventListener("DOMContentLoaded", function () {
             </div>
         `;
 
-        row.appendChild(actionCell);
+    row.appendChild(actionCell);
 
-        return row;
-    }
+    return row;
+  }
 
-    // =========================================
-    // 6. MENGAMBIL DATA PENGGUNA DARI DATABASE
-    // =========================================
+  // =========================================
+  // 6. MENGAMBIL DATA PENGGUNA DARI DATABASE
+  // =========================================
 
-    async function loadUsers(page = 1) {
+  async function loadUsers(page = 1) {
+    currentPage = page;
 
-        currentPage = page;
-
-        tableBody.innerHTML = `
+    tableBody.innerHTML = `
             <tr>
                 <td colspan="8" style="text-align:center; padding:30px;">
                     Memuat data pengguna...
@@ -412,42 +370,35 @@ document.addEventListener("DOMContentLoaded", function () {
             </tr>
         `;
 
-        const params = new URLSearchParams({
-            search: searchInput.value.trim(),
-            role: roleFilter.value,
-            status: statusFilter.value,
-            page: currentPage,
-            limit: pageSize
-        });
+    const params = new URLSearchParams({
+      search: searchInput.value.trim(),
+      role: roleFilter.value,
+      status: statusFilter.value,
+      page: currentPage,
+      limit: pageSize,
+    });
 
-        try {
+    try {
+      const response = await fetch(ADMIN_API_URL + "?" + params.toString(), {
+        method: "GET",
+        credentials: "same-origin",
+      });
 
-            const response = await fetch(
-                ADMIN_API_URL + "?" + params.toString(),
-                {
-                    method: "GET",
-                    credentials: "same-origin"
-                }
-            );
+      const result = await response.json();
 
-            const result = await response.json();
+      if (!response.ok || result.status !== "success") {
+        throw new Error(result.message || "Gagal mengambil data pengguna.");
+      }
 
-            if (!response.ok || result.status !== "success") {
-                throw new Error(
-                    result.message || "Gagal mengambil data pengguna."
-                );
-            }
+      const users = result.data;
+      const pagination = result.pagination;
 
-            const users = result.data;
-            const pagination = result.pagination;
+      totalPages = pagination.total_pages;
 
-            totalPages = pagination.total_pages;
+      tableBody.innerHTML = "";
 
-            tableBody.innerHTML = "";
-
-            if (users.length === 0) {
-
-                tableBody.innerHTML = `
+      if (users.length === 0) {
+        tableBody.innerHTML = `
                     <tr>
                         <td colspan="8"
                             style="text-align:center; padding:30px;">
@@ -455,46 +406,32 @@ document.addEventListener("DOMContentLoaded", function () {
                         </td>
                     </tr>
                 `;
+      } else {
+        users.forEach((user, index) => {
+          const row = createUserRow(
+            user,
+            (currentPage - 1) * pageSize + index + 1,
+          );
 
-            } else {
+          tableBody.appendChild(row);
+        });
+      }
 
-                users.forEach((user, index) => {
+      // Informasi jumlah data
+      const startNumber =
+        pagination.total === 0 ? 0 : (currentPage - 1) * pageSize + 1;
 
-                    const row = createUserRow(
-                        user,
-                        (currentPage - 1) * pageSize + index + 1
-                    );
+      const endNumber = Math.min(currentPage * pageSize, pagination.total);
 
-                    tableBody.appendChild(row);
+      if (paginationLabel) {
+        paginationLabel.textContent = `Menampilkan ${startNumber}–${endNumber} dari ${pagination.total} pengguna`;
+      }
 
-                });
+      renderPagination();
+    } catch (error) {
+      console.error("Data pengguna:", error);
 
-            }
-
-            // Informasi jumlah data
-            const startNumber = pagination.total === 0
-                ? 0
-                : (currentPage - 1) * pageSize + 1;
-
-            const endNumber = Math.min(
-                currentPage * pageSize,
-                pagination.total
-            );
-
-            if (paginationLabel) {
-
-                paginationLabel.textContent =
-                    `Menampilkan ${startNumber}–${endNumber} dari ${pagination.total} pengguna`;
-
-            }
-
-            renderPagination();
-
-        } catch (error) {
-
-            console.error("Data pengguna:", error);
-
-            tableBody.innerHTML = `
+      tableBody.innerHTML = `
                 <tr>
                     <td colspan="8"
                         style="text-align:center; padding:30px;">
@@ -503,396 +440,332 @@ document.addEventListener("DOMContentLoaded", function () {
                 </tr>
             `;
 
-            if (paginationLabel) {
-                paginationLabel.textContent = "Data pengguna gagal dimuat";
-            }
+      if (paginationLabel) {
+        paginationLabel.textContent = "Data pengguna gagal dimuat";
+      }
 
-            if (paginationButtons) {
-                paginationButtons.innerHTML = "";
-            }
-
-        }
-    }
-
-    // =========================================
-    // 7. MEMBUAT TOMBOL PAGINATION
-    // =========================================
-
-    function renderPagination() {
-
-        if (!paginationButtons) return;
-
+      if (paginationButtons) {
         paginationButtons.innerHTML = "";
+      }
+    }
+  }
 
-        function createButton(label, page, disabled = false) {
+  // =========================================
+  // 7. MEMBUAT TOMBOL PAGINATION
+  // =========================================
 
-            const button = document.createElement("button");
+  function renderPagination() {
+    if (!paginationButtons) return;
 
-            button.type = "button";
-            button.textContent = label;
-            button.disabled = disabled;
+    paginationButtons.innerHTML = "";
 
-            if (page === currentPage) {
-                button.classList.add("active");
-            }
+    function createButton(label, page, disabled = false) {
+      const button = document.createElement("button");
 
-            button.addEventListener("click", function () {
-                loadUsers(page);
-            });
+      button.type = "button";
+      button.textContent = label;
+      button.disabled = disabled;
 
-            paginationButtons.appendChild(button);
-        }
+      if (page === currentPage) {
+        button.classList.add("active");
+      }
 
-        // Tombol sebelumnya
-        createButton(
-            "‹",
-            currentPage - 1,
-            currentPage === 1
-        );
+      button.addEventListener("click", function () {
+        loadUsers(page);
+      });
 
-        // Daftar halaman
-        let pages = [];
-
-        if (totalPages <= 5) {
-
-            pages = Array.from(
-                { length: totalPages },
-                (_, index) => index + 1
-            );
-
-        } else if (currentPage <= 3) {
-
-            pages = [1, 2, 3, "...", totalPages];
-
-        } else if (currentPage >= totalPages - 2) {
-
-            pages = [
-                1,
-                "...",
-                totalPages - 2,
-                totalPages - 1,
-                totalPages
-            ];
-
-        } else {
-
-            pages = [
-                1,
-                "...",
-                currentPage - 1,
-                currentPage,
-                currentPage + 1,
-                "...",
-                totalPages
-            ];
-
-        }
-
-        pages.forEach(page => {
-
-            if (page === "...") {
-
-                const dots = document.createElement("button");
-
-                dots.type = "button";
-                dots.textContent = "...";
-
-                paginationButtons.appendChild(dots);
-
-            } else {
-
-                createButton(
-                    page,
-                    page,
-                    false
-                );
-
-            }
-
-        });
-
-        // Tombol berikutnya
-        createButton(
-            "›",
-            currentPage + 1,
-            currentPage === totalPages || totalPages === 0
-        );
+      paginationButtons.appendChild(button);
     }
 
-    // =========================================
-    // 8. PENCARIAN DAN FILTER
-    // =========================================
+    // Tombol sebelumnya
+    createButton("‹", currentPage - 1, currentPage === 1);
 
-    let searchTimer;
+    // Daftar halaman
+    let pages = [];
 
-    searchInput.addEventListener("input", function () {
+    if (totalPages <= 5) {
+      pages = Array.from({ length: totalPages }, (_, index) => index + 1);
+    } else if (currentPage <= 3) {
+      pages = [1, 2, 3, "...", totalPages];
+    } else if (currentPage >= totalPages - 2) {
+      pages = [1, "...", totalPages - 2, totalPages - 1, totalPages];
+    } else {
+      pages = [
+        1,
+        "...",
+        currentPage - 1,
+        currentPage,
+        currentPage + 1,
+        "...",
+        totalPages,
+      ];
+    }
 
-        clearTimeout(searchTimer);
+    pages.forEach((page) => {
+      if (page === "...") {
+        const dots = document.createElement("button");
 
-        searchTimer = setTimeout(function () {
-            loadUsers(1);
-        }, 400);
+        dots.type = "button";
+        dots.textContent = "...";
 
+        paginationButtons.appendChild(dots);
+      } else {
+        createButton(page, page, false);
+      }
     });
 
-    roleFilter.addEventListener("change", function () {
-        loadUsers(1);
-    });
+    // Tombol berikutnya
+    createButton(
+      "›",
+      currentPage + 1,
+      currentPage === totalPages || totalPages === 0,
+    );
+  }
 
-    statusFilter.addEventListener("change", function () {
-        loadUsers(1);
-    });
+  // =========================================
+  // 8. PENCARIAN DAN FILTER
+  // =========================================
 
-    // =========================================
-    // 9. MODAL TAMBAH PENGGUNA
-    // =========================================
+  let searchTimer;
 
-    function closeModal() {
+  searchInput.addEventListener("input", function () {
+    clearTimeout(searchTimer);
 
-        if (addUserModal) {
-            addUserModal.hidden = true;
-        }
+    searchTimer = setTimeout(function () {
+      loadUsers(1);
+    }, 400);
+  });
 
-        if (addUserForm) {
-            addUserForm.reset();
-        }
+  roleFilter.addEventListener("change", function () {
+    loadUsers(1);
+  });
 
+  statusFilter.addEventListener("change", function () {
+    loadUsers(1);
+  });
+
+  // =========================================
+  // 9. MODAL TAMBAH PENGGUNA
+  // =========================================
+
+  function closeModal() {
+    if (addUserModal) {
+      addUserModal.hidden = true;
     }
-
-    if (addUserButton && addUserModal) {
-
-        addUserButton.addEventListener("click", function () {
-            addUserModal.hidden = false;
-        });
-
-    }
-
-    if (closeAddModal) {
-        closeAddModal.addEventListener("click", closeModal);
-    }
-
-    if (cancelAddModal) {
-        cancelAddModal.addEventListener("click", closeModal);
-    }
-
-    // =========================================
-    // 10. MENAMBAHKAN PENGGUNA
-    // =========================================
 
     if (addUserForm) {
+      addUserForm.reset();
+    }
+  }
 
-        addUserForm.addEventListener("submit", async function (event) {
+  if (addUserButton && addUserModal) {
+    addUserButton.addEventListener("click", function () {
+      addUserModal.hidden = false;
+    });
+  }
 
-            event.preventDefault();
+  if (closeAddModal) {
+    closeAddModal.addEventListener("click", closeModal);
+  }
 
-            const name = document.getElementById("newUserName").value.trim();
-            const username = document.getElementById("newUsername").value.trim();
-            const email = document.getElementById("newUserEmail").value.trim();
-            const password = document.getElementById("newUserPassword").value;
-            const role = document.getElementById("newUserRole").value.toLowerCase();
+  if (cancelAddModal) {
+    cancelAddModal.addEventListener("click", closeModal);
+  }
 
-            if (!name || !username || !email || !password || !role) {
-                showMessage("Semua data harus diisi!");
-                return;
-            }
+  // =========================================
+  // 10. MENAMBAHKAN PENGGUNA
+  // =========================================
 
-            if (password.length < 8) {
-                showMessage("Password minimal 8 karakter!");
-                return;
-            }
+  if (addUserForm) {
+    addUserForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
 
-            try {
+      const name = document.getElementById("newUserName").value.trim();
+      const username = document.getElementById("newUsername").value.trim();
+      const email = document.getElementById("newUserEmail").value.trim();
+      const password = document.getElementById("newUserPassword").value;
+      const role = document.getElementById("newUserRole").value.toLowerCase();
 
-                const response = await fetch(ADMIN_API_URL, {
-                    method: "POST",
-                    credentials: "same-origin",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        nama_lengkap: name,
-                        username: username,
-                        email: email,
-                        password: password,
-                        role: role
-                    })
-                });
+      // Validasi data wajib
+      if (!name || !username || !email || !password) {
+        showMessage("Semua data harus diisi!");
+        return;
+      }
 
-                const result = await response.json();
+      // Validasi format email
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showMessage("Format email tidak valid!");
+        return;
+      }
 
-                if (!response.ok || result.status !== "success") {
-                    throw new Error(
-                        result.message || "Gagal menambahkan pengguna."
-                    );
-                }
+      // Validasi password
+      if (password.length < 8) {
+        showMessage("Password minimal 8 karakter!");
+        return;
+      }
 
-                showMessage(result.message);
+      // Validasi role
+      if (!role) {
+        showMessage("Silakan pilih role pengguna!");
+        return;
+      }
 
-                closeModal();
-
-                await loadUsers(1);
-                await loadUserStatistics();
-
-            } catch (error) {
-
-                showMessage(error.message);
-
-            }
-
+      try {
+        const response = await fetch(ADMIN_API_URL, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            nama_lengkap: name,
+            username: username,
+            email: email,
+            password: password,
+            role: role,
+          }),
         });
 
+        const result = await response.json();
+
+        if (!response.ok || result.status !== "success") {
+          throw new Error(result.message || "Gagal menambahkan pengguna.");
+        }
+
+        showMessage(result.message);
+
+        closeModal();
+
+        await loadUsers(1);
+        await loadUserStatistics();
+      } catch (error) {
+        showMessage(error.message);
+      }
+    });
+  }
+
+  // =========================================
+  // 11. TOMBOL EDIT, HAPUS, DAN STATUS
+  // =========================================
+
+  tableBody.addEventListener("click", async function (event) {
+    const row = event.target.closest("tr");
+
+    if (!row || !row.dataset.userId) return;
+
+    const userId = row.dataset.userId;
+
+    // -------------------------------------
+    // EDIT PENGGUNA
+    // -------------------------------------
+    if (event.target.closest(".btn-edit")) {
+      selectedUserId = userId;
+
+      document.getElementById("editUserName").value =
+        row.cells[1].textContent.trim();
+
+      document.getElementById("editUsername").value =
+        row.cells[2].textContent.trim();
+
+      document.getElementById("editUserEmail").value =
+        row.cells[3].textContent.trim();
+
+      document.getElementById("editUserRole").value = row.cells[4].textContent
+        .trim()
+        .toLowerCase();
+
+      if (editUserModal) {
+        editUserModal.removeAttribute("hidden");
+      }
     }
 
-    // =========================================
-    // 11. TOMBOL EDIT, HAPUS, DAN STATUS
-    // =========================================
+    // -------------------------------------
+    // HAPUS PENGGUNA
+    // -------------------------------------
 
-    tableBody.addEventListener("click", async function (event) {
+    if (event.target.closest(".btn-delete")) {
+      const confirmation = confirm(
+        "Apakah Anda yakin ingin menghapus pengguna ini?\n\n" +
+          "Perhatian: data prediksi dan dataset yang terkait " +
+          "dengan pengguna ini juga dapat terhapus.",
+      );
 
-        const row = event.target.closest("tr");
+      if (!confirmation) return;
 
-        if (!row || !row.dataset.userId) return;
+      try {
+        const response = await fetch(ADMIN_API_URL + "/" + userId, {
+          method: "DELETE",
+          credentials: "same-origin",
+        });
 
-        const userId = row.dataset.userId;
+        const result = await response.json();
 
-        // -------------------------------------
-        // EDIT PENGGUNA
-        // -------------------------------------
-        if (event.target.closest(".btn-edit")) {
-
-            selectedUserId = userId;
-
-            document.getElementById("editUserName").value =
-                row.cells[1].textContent.trim();
-
-            document.getElementById("editUsername").value =
-                row.cells[2].textContent.trim();
-
-            document.getElementById("editUserEmail").value =
-                row.cells[3].textContent.trim();
-
-            document.getElementById("editUserRole").value =
-                row.cells[4].textContent.trim().toLowerCase();
-
-            if (editUserModal) {
-                editUserModal.removeAttribute("hidden");
-            }
-
+        if (!response.ok || result.status !== "success") {
+          throw new Error(result.message || "Gagal menghapus pengguna.");
         }
 
-        // -------------------------------------
-        // HAPUS PENGGUNA
-        // -------------------------------------
+        showMessage(result.message);
 
-        if (event.target.closest(".btn-delete")) {
+        await loadUsers(currentPage);
+        await loadUserStatistics();
+      } catch (error) {
+        showMessage(error.message);
+      }
+    }
 
-            const confirmation = confirm(
-                "Apakah Anda yakin ingin menghapus pengguna ini?\n\n" +
-                "Perhatian: data prediksi dan dataset yang terkait " +
-                "dengan pengguna ini juga dapat terhapus."
-            );
+    // -------------------------------------
+    // UBAH STATUS PENGGUNA
+    // -------------------------------------
 
-            if (!confirmation) return;
+    if (event.target.closest(".status-toggle")) {
+      const toggle = event.target.closest(".status-toggle");
 
-            try {
+      const currentStatus = toggle.classList.contains("active")
+        ? "Aktif"
+        : "Nonaktif";
 
-                const response = await fetch(
-                    ADMIN_API_URL + "/" + userId,
-                    {
-                        method: "DELETE",
-                        credentials: "same-origin"
-                    }
-                );
+      const newStatus = currentStatus === "Aktif" ? "Nonaktif" : "Aktif";
 
-                const result = await response.json();
+      const confirmation = confirm(
+        `Apakah Anda yakin ingin mengubah status pengguna menjadi ${newStatus}?`,
+      );
 
-                if (!response.ok || result.status !== "success") {
-                    throw new Error(
-                        result.message || "Gagal menghapus pengguna."
-                    );
-                }
+      if (!confirmation) return;
 
-                showMessage(result.message);
+      try {
+        const response = await fetch(ADMIN_API_URL + "/" + userId + "/status", {
+          method: "PATCH",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            status: newStatus,
+          }),
+        });
 
-                await loadUsers(currentPage);
-                await loadUserStatistics();
+        const result = await response.json();
 
-            } catch (error) {
-
-                showMessage(error.message);
-
-            }
-
+        if (!response.ok || result.status !== "success") {
+          throw new Error(result.message || "Gagal mengubah status pengguna.");
         }
 
-        // -------------------------------------
-        // UBAH STATUS PENGGUNA
-        // -------------------------------------
+        showMessage(result.message);
 
-        if (event.target.closest(".status-toggle")) {
+        await loadUsers(currentPage);
+        await loadUserStatistics();
+      } catch (error) {
+        showMessage(error.message);
+      }
+    }
+  });
 
-            const toggle = event.target.closest(".status-toggle");
+  // =========================================
+  // 12. MENAMPILKAN DATA SAAT HALAMAN DIBUKA
+  // =========================================
 
-            const currentStatus = toggle.classList.contains("active")
-                ? "Aktif"
-                : "Nonaktif";
-
-            const newStatus = currentStatus === "Aktif"
-                ? "Nonaktif"
-                : "Aktif";
-
-            const confirmation = confirm(
-                `Apakah Anda yakin ingin mengubah status pengguna menjadi ${newStatus}?`
-            );
-
-            if (!confirmation) return;
-
-            try {
-
-                const response = await fetch(
-                    ADMIN_API_URL + "/" + userId + "/status",
-                    {
-                        method: "PATCH",
-                        credentials: "same-origin",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify({
-                            status: newStatus
-                        })
-                    }
-                );
-
-                const result = await response.json();
-
-                if (!response.ok || result.status !== "success") {
-                    throw new Error(
-                        result.message || "Gagal mengubah status pengguna."
-                    );
-                }
-
-                showMessage(result.message);
-
-                await loadUsers(currentPage);
-                await loadUserStatistics();
-
-            } catch (error) {
-
-                showMessage(error.message);
-
-            }
-
-        }
-
-    });
-
-    // =========================================
-    // 12. MENAMPILKAN DATA SAAT HALAMAN DIBUKA
-    // =========================================
-
-    loadUsers(1);
-    loadUserStatistics();
-
+  loadUsers(1);
+  loadUserStatistics();
 });
 
 // ==========================================
@@ -900,55 +773,47 @@ document.addEventListener("DOMContentLoaded", function () {
 // ==========================================
 
 document.addEventListener("DOMContentLoaded", function () {
+  const usernameInput = document.getElementById("username");
+  const profileForm = document.querySelector(
+    ".profile-form:not(.password-form)",
+  );
 
-    const usernameInput = document.getElementById("username");
-    const profileForm = document.querySelector(
-        ".profile-form:not(.password-form)"
-    );
+  // Mengambil username dari localStorage
+  const savedUsername =
+    localStorage.getItem("sipikaAdminUsername") || "Anindya";
 
-    // Mengambil username dari localStorage
-    const savedUsername =
-        localStorage.getItem("sipikaAdminUsername") || "Anindya";
+  // Memperbarui seluruh header akun Admin
+  document.querySelectorAll(".account-name").forEach((element) => {
+    element.textContent = "Admin: " + savedUsername;
+  });
 
-    // Memperbarui seluruh header akun Admin
-    document.querySelectorAll(".account-name").forEach(element => {
-        element.textContent = "Admin: " + savedUsername;
+  // Mengisi input username pada halaman Profil
+  if (usernameInput) {
+    usernameInput.value = savedUsername;
+  }
+
+  // Menyimpan perubahan username dari halaman Profil
+  if (profileForm && usernameInput) {
+    profileForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+
+      const newUsername = usernameInput.value.trim();
+
+      if (!newUsername) {
+        alert("Username tidak boleh kosong!");
+        return;
+      }
+
+      localStorage.setItem("sipikaAdminUsername", newUsername);
+
+      // Memperbarui header pada halaman saat ini
+      document.querySelectorAll(".account-name").forEach((element) => {
+        element.textContent = "Admin: " + newUsername;
+      });
+
+      alert("Username Admin berhasil diperbarui!");
     });
-
-    // Mengisi input username pada halaman Profil
-    if (usernameInput) {
-        usernameInput.value = savedUsername;
-    }
-
-    // Menyimpan perubahan username dari halaman Profil
-    if (profileForm && usernameInput) {
-
-        profileForm.addEventListener("submit", function (event) {
-
-            event.preventDefault();
-
-            const newUsername = usernameInput.value.trim();
-
-            if (!newUsername) {
-                alert("Username tidak boleh kosong!");
-                return;
-            }
-
-            localStorage.setItem(
-                "sipikaAdminUsername",
-                newUsername
-            );
-
-            // Memperbarui header pada halaman saat ini
-            document.querySelectorAll(".account-name").forEach(element => {
-                element.textContent = "Admin: " + newUsername;
-            });
-
-            alert("Username Admin berhasil diperbarui!");
-
-        });
-    }
-
+  }
 });
 
 // ==========================================
@@ -956,89 +821,75 @@ document.addEventListener("DOMContentLoaded", function () {
 // ==========================================
 
 document.addEventListener("DOMContentLoaded", function () {
+  const passwordForm = document.querySelector(".password-form");
 
-    const passwordForm = document.querySelector(".password-form");
+  document.querySelectorAll(".toggle-password").forEach((toggle) => {
+    toggle.addEventListener("click", function () {
+      const input = this.previousElementSibling;
 
-    document.querySelectorAll(".toggle-password").forEach(toggle => {
+      if (!input) return;
 
-        toggle.addEventListener("click", function () {
+      const isPassword = input.type === "password";
 
-            const input = this.previousElementSibling;
+      input.type = isPassword ? "text" : "password";
 
-            if (!input) return;
-
-            const isPassword = input.type === "password";
-
-            input.type = isPassword ? "text" : "password";
-
-            this.classList.toggle("fa-eye", isPassword);
-            this.classList.toggle("fa-eye-slash", !isPassword);
-
-        });
-
+      this.classList.toggle("fa-eye", isPassword);
+      this.classList.toggle("fa-eye-slash", !isPassword);
     });
+  });
 
-    if (!passwordForm) return;
+  if (!passwordForm) return;
 
-    passwordForm.addEventListener("submit", async function (event) {
+  passwordForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
 
-        event.preventDefault();
+    const currentPassword = document.getElementById("oldPassword").value;
+    const newPassword = document.getElementById("newPassword").value;
+    const confirmPassword = document.getElementById("confirmPassword").value;
 
-        const currentPassword = document.getElementById("oldPassword").value;
-        const newPassword = document.getElementById("newPassword").value;
-        const confirmPassword = document.getElementById("confirmPassword").value;
+    if (newPassword.length < 8) {
+      alert("Password baru minimal 8 karakter!");
+      return;
+    }
 
-        if (newPassword.length < 8) {
-            alert("Password baru minimal 8 karakter!");
-            return;
-        }
+    if (newPassword !== confirmPassword) {
+      alert("Konfirmasi password baru tidak cocok!");
+      return;
+    }
 
-        if (newPassword !== confirmPassword) {
-            alert("Konfirmasi password baru tidak cocok!");
-            return;
-        }
+    const submitButton = passwordForm.querySelector('button[type="submit"]');
 
-        const submitButton = passwordForm.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
 
-        submitButton.disabled = true;
+    try {
+      const response = await fetch("/SIPIKA/backend/auth/change-password", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          currentPassword: currentPassword,
+          newPassword: newPassword,
+          confirmPassword: confirmPassword,
+        }),
+      });
 
-        try {
+      const result = await response.json();
 
-            const response = await fetch("/SIPIKA/backend/auth/change-password", {
-                method: "POST",
-                credentials: "same-origin",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    currentPassword: currentPassword,
-                    newPassword: newPassword,
-                    confirmPassword: confirmPassword
-                })
-            });
+      if (!response.ok || result.status !== "success") {
+        throw new Error(result.message || "Gagal mengubah password.");
+      }
 
-            const result = await response.json();
+      alert(result.message);
 
-            if (!response.ok || result.status !== "success") {
-                throw new Error(result.message || "Gagal mengubah password.");
-            }
-
-            alert(result.message);
-
-            passwordForm.reset();
-
-        } catch (error) {
-
-            alert(error.message);
-
-        } finally {
-
-            submitButton.disabled = false;
-
-        }
-
-    });
-
+      passwordForm.reset();
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
 });
 
 // ==========================================
@@ -1046,199 +897,188 @@ document.addEventListener("DOMContentLoaded", function () {
 // ==========================================
 
 document.addEventListener("DOMContentLoaded", function () {
+  const avatarCircle = document.getElementById("avatarCircle");
+  const uploadAvatar = document.getElementById("uploadAvatar");
 
-    const avatarCircle = document.getElementById("avatarCircle");
-    const uploadAvatar = document.getElementById("uploadAvatar");
+  // Hanya berjalan pada halaman Profil Admin
+  if (!avatarCircle || !uploadAvatar) return;
 
-    // Hanya berjalan pada halaman Profil Admin
-    if (!avatarCircle || !uploadAvatar) return;
+  const storageKey = "sipikaAdminAvatar";
 
-    const storageKey = "sipikaAdminAvatar";
+  // Menampilkan foto
+  function showAdminAvatar(imageData) {
+    avatarCircle.innerHTML = "";
 
-    // Menampilkan foto
-    function showAdminAvatar(imageData) {
-        avatarCircle.innerHTML = "";
+    const image = document.createElement("img");
 
-        const image = document.createElement("img");
+    image.src = imageData;
+    image.alt = "Foto Profil Admin";
+    image.className = "admin-profile-photo";
 
-        image.src = imageData;
-        image.alt = "Foto Profil Admin";
-        image.className = "admin-profile-photo";
+    avatarCircle.appendChild(image);
+  }
 
-        avatarCircle.appendChild(image);
+  // Mengambil foto yang sudah tersimpan
+  const savedAvatar = localStorage.getItem(storageKey);
+
+  if (savedAvatar) {
+    showAdminAvatar(savedAvatar);
+  }
+
+  // Memilih foto dari File Explorer
+  uploadAvatar.addEventListener("change", function () {
+    const file = this.files[0];
+
+    if (!file) return;
+
+    // Memeriksa format gambar
+    if (!file.type.startsWith("image/")) {
+      alert("File harus berupa gambar!");
+      this.value = "";
+      return;
     }
 
-    // Mengambil foto yang sudah tersimpan
-    const savedAvatar = localStorage.getItem(storageKey);
-
-    if (savedAvatar) {
-        showAdminAvatar(savedAvatar);
+    // Batas ukuran 5 MB
+    if (file.size > 5 * 1024 * 1024) {
+      alert("Ukuran foto maksimal 5 MB!");
+      this.value = "";
+      return;
     }
 
-    // Memilih foto dari File Explorer
-    uploadAvatar.addEventListener("change", function () {
+    const reader = new FileReader();
 
-        const file = this.files[0];
+    reader.onload = function (event) {
+      const imageData = event.target.result;
 
-        if (!file) return;
+      // Menyimpan foto ke browser
+      try {
+        localStorage.setItem(storageKey, imageData);
+      } catch (error) {
+        alert("Foto gagal disimpan. Penyimpanan browser mungkin penuh.");
+        return;
+      }
 
-        // Memeriksa format gambar
-        if (!file.type.startsWith("image/")) {
-            alert("File harus berupa gambar!");
-            this.value = "";
-            return;
-        }
+      // Memperbarui tampilan foto
+      showAdminAvatar(imageData);
+    };
 
-        // Batas ukuran 5 MB
-        if (file.size > 5 * 1024 * 1024) {
-            alert("Ukuran foto maksimal 5 MB!");
-            this.value = "";
-            return;
-        }
+    reader.onerror = function () {
+      alert("Gagal membaca foto!");
+    };
 
-        const reader = new FileReader();
-
-        reader.onload = function (event) {
-
-            const imageData = event.target.result;
-
-            // Menyimpan foto ke browser
-            try {
-                localStorage.setItem(storageKey, imageData);
-            } catch (error) {
-                alert("Foto gagal disimpan. Penyimpanan browser mungkin penuh.");
-                return;
-            }
-
-            // Memperbarui tampilan foto
-            showAdminAvatar(imageData);
-        };
-
-        reader.onerror = function () {
-            alert("Gagal membaca foto!");
-        };
-
-        reader.readAsDataURL(file);
-    });
-
+    reader.readAsDataURL(file);
+  });
 });
-
 
 /* =====================================================
    DATA MASTER - INTEGRASI DATA REFERENSI
 ===================================================== */
 
 document.addEventListener("DOMContentLoaded", function () {
+  const tableBody = document.getElementById("tableBody");
 
-    const tableBody = document.getElementById("tableBody");
+  // Hanya dijalankan pada halaman Data Master
+  if (!tableBody) return;
 
-    // Hanya dijalankan pada halaman Data Master
-    if (!tableBody) return;
+  const MASTER_API_URL = "/SIPIKA/backend/admin/master-data";
 
-    const MASTER_API_URL = "/SIPIKA/backend/admin/master-data";
+  let activeCategory = "ikan";
+  let masterRows = [];
+  let editingMasterId = null;
 
-    let activeCategory = "ikan";
-    let masterRows = [];
-    let editingMasterId = null;
+  const categoryConfig = {
+    ikan: {
+      title: "Data Master Jenis Ikan",
+      description: "Kelola daftar jenis ikan yang tersedia dalam sistem.",
+      addText: "Tambah Jenis Ikan",
+      label: "Nama Jenis Ikan",
+      placeholder: "Cari nama atau deskripsi ikan...",
+      header: "Nama Jenis Ikan",
+      icon: "fa-fish",
+    },
+    alat: {
+      title: "Data Master Alat Tangkap",
+      description: "Kelola daftar alat tangkap yang digunakan nelayan.",
+      addText: "Tambah Alat Tangkap",
+      label: "Nama Alat Tangkap",
+      placeholder: "Cari nama atau deskripsi alat tangkap...",
+      header: "Nama Alat Tangkap",
+      icon: "fa-anchor",
+    },
+    wilayah: {
+      title: "Data Master Wilayah",
+      description: "Kelola daftar wilayah perikanan.",
+      addText: "Tambah Wilayah",
+      label: "Nama Wilayah",
+      placeholder: "Cari nama atau deskripsi wilayah...",
+      header: "Nama Wilayah",
+      icon: "fa-location-dot",
+    },
+    musim: {
+      title: "Data Master Musim",
+      description: "Kelola daftar musim penangkapan ikan.",
+      addText: "Tambah Musim",
+      label: "Nama Musim",
+      placeholder: "Cari nama atau deskripsi musim...",
+      header: "Nama Musim",
+      icon: "fa-cloud-sun",
+    },
+  };
 
-    const categoryConfig = {
-        ikan: {
-            title: "Data Master Jenis Ikan",
-            description: "Kelola daftar jenis ikan yang tersedia dalam sistem.",
-            addText: "Tambah Jenis Ikan",
-            label: "Nama Jenis Ikan",
-            placeholder: "Cari nama atau deskripsi ikan...",
-            header: "Nama Jenis Ikan",
-            icon: "fa-fish"
-        },
-        alat: {
-            title: "Data Master Alat Tangkap",
-            description: "Kelola daftar alat tangkap yang digunakan nelayan.",
-            addText: "Tambah Alat Tangkap",
-            label: "Nama Alat Tangkap",
-            placeholder: "Cari nama atau deskripsi alat tangkap...",
-            header: "Nama Alat Tangkap",
-            icon: "fa-anchor"
-        },
-        wilayah: {
-            title: "Data Master Wilayah",
-            description: "Kelola daftar wilayah perikanan.",
-            addText: "Tambah Wilayah",
-            label: "Nama Wilayah",
-            placeholder: "Cari nama atau deskripsi wilayah...",
-            header: "Nama Wilayah",
-            icon: "fa-location-dot"
-        },
-        musim: {
-            title: "Data Master Musim",
-            description: "Kelola daftar musim penangkapan ikan.",
-            addText: "Tambah Musim",
-            label: "Nama Musim",
-            placeholder: "Cari nama atau deskripsi musim...",
-            header: "Nama Musim",
-            icon: "fa-cloud-sun"
-        }
-    };
+  // ==========================================
+  // NOTIFIKASI
+  // ==========================================
 
-    // ==========================================
-    // NOTIFIKASI
-    // ==========================================
+  function showMasterMessage(message) {
+    alert(message);
+  }
 
-    function showMasterMessage(message) {
-        alert(message);
+  // ==========================================
+  // REQUEST API
+  // ==========================================
+
+  async function masterRequest(url, options = {}) {
+    const response = await fetch(url, {
+      credentials: "same-origin",
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...(options.headers || {}),
+      },
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || result.status !== "success") {
+      throw new Error(result.message || "Terjadi kesalahan.");
     }
 
-    // ==========================================
-    // REQUEST API
-    // ==========================================
+    return result;
+  }
 
-    async function masterRequest(url, options = {}) {
+  // ==========================================
+  // FORMAT TANGGAL
+  // ==========================================
 
-        const response = await fetch(url, {
-            credentials: "same-origin",
-            ...options,
-            headers: {
-                "Content-Type": "application/json",
-                ...(options.headers || {})
-            }
-        });
+  function formatMasterDate(dateValue) {
+    if (!dateValue) return "-";
 
-        const result = await response.json();
+    const date = new Date(String(dateValue).replace(" ", "T"));
 
-        if (!response.ok || result.status !== "success") {
-            throw new Error(result.message || "Terjadi kesalahan.");
-        }
+    if (isNaN(date.getTime())) return "-";
 
-        return result;
-    }
+    return date.toLocaleDateString("id-ID", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  }
 
-    // ==========================================
-    // FORMAT TANGGAL
-    // ==========================================
-
-    function formatMasterDate(dateValue) {
-
-        if (!dateValue) return "-";
-
-        const date = new Date(
-            String(dateValue).replace(" ", "T")
-        );
-
-        if (isNaN(date.getTime())) return "-";
-
-        return date.toLocaleDateString("id-ID", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric"
-        });
-    }
-
-    // ==========================================
-    // MEMUAT DATA REFERENSI
-    // ==========================================
-    async function loadMasterData() {
-
-        tableBody.innerHTML = `
+  // ==========================================
+  // MEMUAT DATA REFERENSI
+  // ==========================================
+  async function loadMasterData() {
+    tableBody.innerHTML = `
             <tr>
                 <td colspan="6" style="text-align:center;">
                     Memuat data...
@@ -1246,719 +1086,648 @@ document.addEventListener("DOMContentLoaded", function () {
             </tr>
         `;
 
-        try {
+    try {
+      const result = await masterRequest(`${MASTER_API_URL}/${activeCategory}`);
 
-            const result = await masterRequest(
-                `${MASTER_API_URL}/${activeCategory}`
-            );
+      masterRows = Array.isArray(result.data) ? result.data : [];
 
-            masterRows = Array.isArray(result.data)
-                ? result.data
-                : [];
+      renderMasterTable();
 
-            renderMasterTable();
+      updateCategoryCounts();
+    } catch (error) {
+      tableBody.innerHTML = "";
 
-            updateCategoryCounts();
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
 
+      cell.colSpan = 6;
+      cell.style.textAlign = "center";
+      cell.textContent = error.message;
 
-        } catch (error) {
+      row.appendChild(cell);
+      tableBody.appendChild(row);
 
-            tableBody.innerHTML = "";
+      console.error("Gagal memuat Data Referensi:", error);
+    }
+  }
 
-            const row = document.createElement("tr");
-            const cell = document.createElement("td");
+  // ==========================================
+  // MENAMPILKAN TABEL
+  // ==========================================
+  function renderMasterTable() {
+    const keyword = document
+      .getElementById("searchInput")
+      .value.toLowerCase()
+      .trim();
 
-            cell.colSpan = 6;
-            cell.style.textAlign = "center";
-            cell.textContent = error.message;
+    const filteredRows = masterRows.filter((item) => {
+      const nama = (item.nama || "").toLowerCase();
+      const deskripsi = (item.deskripsi || "").toLowerCase();
 
-            row.appendChild(cell);
-            tableBody.appendChild(row);
+      return nama.includes(keyword) || deskripsi.includes(keyword);
+    });
 
-            console.error("Gagal memuat Data Referensi:", error);
-        }
+    tableBody.innerHTML = "";
+
+    if (filteredRows.length === 0) {
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+
+      cell.colSpan = 6;
+      cell.textContent = "Data tidak ditemukan.";
+      cell.style.textAlign = "center";
+
+      row.appendChild(cell);
+      tableBody.appendChild(row);
+      return;
     }
 
-    // ==========================================
-    // MENAMPILKAN TABEL
-    // ==========================================
-    function renderMasterTable() {
-        const keyword = document
-            .getElementById("searchInput")
-            .value.toLowerCase()
-            .trim();
+    filteredRows.forEach((item, index) => {
+      const row = document.createElement("tr");
 
-        const filteredRows = masterRows.filter(item => {
-            const nama = (item.nama || "").toLowerCase();
-            const deskripsi = (item.deskripsi || "").toLowerCase();
+      const numberCell = document.createElement("td");
+      numberCell.textContent = index + 1;
 
-            return nama.includes(keyword) ||
-                deskripsi.includes(keyword);
-        });
+      const nameCell = document.createElement("td");
+      nameCell.textContent = item.nama || "-";
+      nameCell.classList.add("fw-semibold");
 
-        tableBody.innerHTML = "";
+      const descriptionCell = document.createElement("td");
+      descriptionCell.textContent = item.deskripsi || "-";
 
-        if (filteredRows.length === 0) {
-            const row = document.createElement("tr");
-            const cell = document.createElement("td");
+      const dateCell = document.createElement("td");
+      dateCell.textContent = formatMasterDate(item.created_at);
 
-            cell.colSpan = 6;
-            cell.textContent = "Data tidak ditemukan.";
-            cell.style.textAlign = "center";
+      const statusCell = document.createElement("td");
+      const statusLabel = document.createElement("span");
 
-            row.appendChild(cell);
-            tableBody.appendChild(row);
-            return;
-        }
+      statusLabel.className =
+        item.status === "Aktif"
+          ? "badge badge-status-aktif"
+          : "badge badge-status-nonaktif";
 
-        filteredRows.forEach((item, index) => {
-            const row = document.createElement("tr");
+      statusLabel.textContent = item.status || "Nonaktif";
+      statusCell.appendChild(statusLabel);
 
-            const numberCell = document.createElement("td");
-            numberCell.textContent = index + 1;
+      const actionCell = document.createElement("td");
+      const actionWrapper = document.createElement("div");
+      actionWrapper.className = "action-buttons";
 
-            const nameCell = document.createElement("td");
-            nameCell.textContent = item.nama || "-";
-            nameCell.classList.add("fw-semibold");
+      // Tombol edit
+      const editButton = document.createElement("button");
+      editButton.type = "button";
+      editButton.className = "btn-icon text-blue btn-edit";
+      editButton.title = "Edit";
+      editButton.dataset.action = "edit";
+      editButton.dataset.id = item.id;
+      editButton.innerHTML = '<i class="fa-solid fa-pen"></i>';
 
-            const descriptionCell = document.createElement("td");
-            descriptionCell.textContent = item.deskripsi || "-";
+      // Tombol status aktif/nonaktif
+      const statusWrapper = document.createElement("label");
+      statusWrapper.className = "switch";
+      statusWrapper.title =
+        item.status === "Aktif" ? "Nonaktifkan" : "Aktifkan";
 
-            const dateCell = document.createElement("td");
-            dateCell.textContent = formatMasterDate(item.created_at);
+      const statusButton = document.createElement("input");
+      statusButton.type = "checkbox";
+      statusButton.checked = item.status === "Aktif";
+      statusButton.dataset.action = "toggle-status";
+      statusButton.dataset.id = item.id;
+      statusButton.dataset.status = item.status;
+      statusButton.setAttribute(
+        "aria-label",
+        item.status === "Aktif" ? "Nonaktifkan data" : "Aktifkan data",
+      );
 
-            const statusCell = document.createElement("td");
-            const statusLabel = document.createElement("span");
+      const statusSlider = document.createElement("span");
+      statusSlider.className = "slider";
 
-            statusLabel.className = item.status === "Aktif"
-                ? "badge badge-status-aktif"
-                : "badge badge-status-nonaktif";
+      statusWrapper.appendChild(statusButton);
+      statusWrapper.appendChild(statusSlider);
 
-            statusLabel.textContent = item.status || "Nonaktif";
-            statusCell.appendChild(statusLabel);
+      // Tombol hapus
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className = "btn-icon text-red btn-delete";
+      deleteButton.title = "Hapus";
+      deleteButton.dataset.action = "delete";
+      deleteButton.dataset.id = item.id;
+      deleteButton.innerHTML = '<i class="fa-solid fa-trash-can"></i>';
 
-            const actionCell = document.createElement("td");
-            const actionWrapper = document.createElement("div");
-            actionWrapper.className = "action-buttons";
+      actionWrapper.appendChild(editButton);
+      actionWrapper.appendChild(statusWrapper);
+      actionWrapper.appendChild(deleteButton);
 
-            // Tombol edit
-            const editButton = document.createElement("button");
-            editButton.type = "button";
-            editButton.className = "btn-icon text-blue btn-edit";
-            editButton.title = "Edit";
-            editButton.dataset.action = "edit";
-            editButton.dataset.id = item.id;
-            editButton.innerHTML = '<i class="fa-solid fa-pen"></i>';
+      actionCell.appendChild(actionWrapper);
 
-            // Tombol status aktif/nonaktif
-            const statusWrapper = document.createElement("label");
-            statusWrapper.className = "switch";
-            statusWrapper.title = item.status === "Aktif"
-                ? "Nonaktifkan"
-                : "Aktifkan";
+      row.appendChild(numberCell);
+      row.appendChild(nameCell);
+      row.appendChild(descriptionCell);
+      row.appendChild(dateCell);
+      row.appendChild(statusCell);
+      row.appendChild(actionCell);
 
-            const statusButton = document.createElement("input");
-            statusButton.type = "checkbox";
-            statusButton.checked = item.status === "Aktif";
-            statusButton.dataset.action = "toggle-status";
-            statusButton.dataset.id = item.id;
-            statusButton.dataset.status = item.status;
-            statusButton.setAttribute("aria-label",
-                item.status === "Aktif"
-                    ? "Nonaktifkan data"
-                    : "Aktifkan data"
-            );
+      tableBody.appendChild(row);
+    });
+  }
 
-            const statusSlider = document.createElement("span");
-            statusSlider.className = "slider";
+  // ==========================================
+  // JUMLAH DATA PADA KARTU KATEGORI
+  // ==========================================
+  async function updateCategoryCounts() {
+    const categories = ["ikan", "alat", "wilayah", "musim"];
 
-            statusWrapper.appendChild(statusButton);
-            statusWrapper.appendChild(statusSlider);
-
-            // Tombol hapus
-            const deleteButton = document.createElement("button");
-            deleteButton.type = "button";
-            deleteButton.className = "btn-icon text-red btn-delete";
-            deleteButton.title = "Hapus";
-            deleteButton.dataset.action = "delete";
-            deleteButton.dataset.id = item.id;
-            deleteButton.innerHTML = '<i class="fa-solid fa-trash-can"></i>';
-
-            actionWrapper.appendChild(editButton);
-            actionWrapper.appendChild(statusWrapper);
-            actionWrapper.appendChild(deleteButton);
-
-            actionCell.appendChild(actionWrapper);
-
-            row.appendChild(numberCell);
-            row.appendChild(nameCell);
-            row.appendChild(descriptionCell);
-            row.appendChild(dateCell);
-            row.appendChild(statusCell);
-            row.appendChild(actionCell);
-
-            tableBody.appendChild(row);
-        });
-    }
-
-    // ==========================================
-    // JUMLAH DATA PADA KARTU KATEGORI
-    // ==========================================
-    async function updateCategoryCounts() {
-
-        const categories = ["ikan", "alat", "wilayah", "musim"];
-
-        const cardIds = {
-            ikan: "cardIkan",
-            alat: "cardAlat",
-            wilayah: "cardWilayah",
-            musim: "cardMusim"
-        };
-
-        await Promise.all(
-            categories.map(async (category) => {
-
-                try {
-                    const result = await masterRequest(
-                        `${MASTER_API_URL}/${category}`
-                    );
-
-                    const card = document.getElementById(
-                        cardIds[category]
-                    );
-
-                    if (card) {
-                        const count = card.querySelector(
-                            ".cat-count strong"
-                        );
-
-                        if (count) {
-                            count.textContent = Array.isArray(result.data)
-                                ? result.data.length
-                                : 0;
-                        }
-                    }
-
-                } catch (error) {
-                    console.error(
-                        `Gagal memuat jumlah ${category}:`,
-                        error
-                    );
-                }
-            })
-        );
-    }
-
-    // ==========================================
-    // PINDAH KATEGORI
-    // ==========================================
-
-    window.switchCategory = function (category) {
-
-        if (!categoryConfig[category]) return;
-
-        activeCategory = category;
-
-        const config = categoryConfig[category];
-
-        document.querySelectorAll(".category-card").forEach(card => {
-            card.classList.remove("active");
-        });
-
-        const cardIds = {
-            ikan: "cardIkan",
-            alat: "cardAlat",
-            wilayah: "cardWilayah",
-            musim: "cardMusim"
-        };
-
-        document.getElementById(cardIds[category])
-            ?.classList.add("active");
-
-        document.getElementById("subCardTitle").textContent = config.title;
-        document.getElementById("subCardDesc").textContent = config.description;
-        document.getElementById("labelNamaData").textContent = config.label;
-        document.getElementById("searchInput").placeholder = config.placeholder;
-
-        document.getElementById("tableHeaderRow").children[1].textContent =
-            config.header;
-
-        const iconContainer = document.getElementById("subIconBg");
-
-        if (iconContainer) {
-            iconContainer.innerHTML =
-                `<i class="fa-solid ${config.icon}"></i>`;
-        }
-
-        document.getElementById("searchInput").value = "";
-
-        loadMasterData();
+    const cardIds = {
+      ikan: "cardIkan",
+      alat: "cardAlat",
+      wilayah: "cardWilayah",
+      musim: "cardMusim",
     };
 
-    // ==========================================
-    // PINDAH TAB
-    // ==========================================
+    await Promise.all(
+      categories.map(async (category) => {
+        try {
+          const result = await masterRequest(`${MASTER_API_URL}/${category}`);
 
-    window.switchTab = function (tab) {
+          const card = document.getElementById(cardIds[category]);
 
-        const sectionReferensi = document.getElementById("sectionReferensi");
-        const sectionDataset = document.getElementById("sectionDataset");
+          if (card) {
+            const count = card.querySelector(".cat-count strong");
 
-        const tabReferensi = document.getElementById("tabReferensi");
-        const tabDataset = document.getElementById("tabDataset");
-
-        if (tab === "referensi") {
-
-            sectionReferensi.style.display = "block";
-            sectionDataset.style.display = "none";
-
-            tabReferensi.classList.add("active");
-            tabDataset.classList.remove("active");
-
-        } else if (tab === "dataset") {
-
-            sectionReferensi.style.display = "none";
-            sectionDataset.style.display = "block";
-
-            tabDataset.classList.add("active");
-            tabReferensi.classList.remove("active");
+            if (count) {
+              count.textContent = Array.isArray(result.data)
+                ? result.data.length
+                : 0;
+            }
+          }
+        } catch (error) {
+          console.error(`Gagal memuat jumlah ${category}:`, error);
         }
+      }),
+    );
+  }
+
+  // ==========================================
+  // PINDAH KATEGORI
+  // ==========================================
+
+  window.switchCategory = function (category) {
+    if (!categoryConfig[category]) return;
+
+    activeCategory = category;
+
+    const config = categoryConfig[category];
+
+    document.querySelectorAll(".category-card").forEach((card) => {
+      card.classList.remove("active");
+    });
+
+    const cardIds = {
+      ikan: "cardIkan",
+      alat: "cardAlat",
+      wilayah: "cardWilayah",
+      musim: "cardMusim",
     };
 
-    // ==========================================
-    // MODAL TAMBAH DAN EDIT
-    // ==========================================
+    document.getElementById(cardIds[category])?.classList.add("active");
 
-    const modal = document.getElementById("modalTambahData");
-    const form = document.getElementById("formTambahData");
+    document.getElementById("subCardTitle").textContent = config.title;
+    document.getElementById("subCardDesc").textContent = config.description;
+    document.getElementById("labelNamaData").textContent = config.label;
+    document.getElementById("searchInput").placeholder = config.placeholder;
 
-    const bulkFields = document.getElementById("bulkAttributeFields");
-    const singleFields = document.getElementById("singleAttributeFields");
+    document.getElementById("tableHeaderRow").children[1].textContent =
+      config.header;
 
-    const modalDescription = document.getElementById("modalDescription");
-    const submitMasterButton = document.getElementById("btnSimpanMaster");
+    const iconContainer = document.getElementById("subIconBg");
 
-    function closeMasterModal() {
-        modal.style.display = "none";
-        form.reset();
-        editingMasterId = null;
+    if (iconContainer) {
+      iconContainer.innerHTML = `<i class="fa-solid ${config.icon}"></i>`;
     }
 
-    function openBulkModal() {
-        editingMasterId = null;
-        form.reset();
-
-        // Tampilkan form tambah seluruh atribut
-        bulkFields.style.display = "block";
-        singleFields.style.display = "none";
-
-        // Aktifkan validasi empat input bulk
-        bulkFields.querySelectorAll("input").forEach(input => {
-            input.required = true;
-        });
-
-        // Nonaktifkan validasi input edit
-        document.getElementById("inputNamaData").required = false;
-
-        document.getElementById("modalTitle").textContent =
-            "Tambah Seluruh Atribut";
-
-        modalDescription.textContent =
-            "Masukkan seluruh kelompok atribut data referensi.";
-
-        submitMasterButton.textContent = "Simpan Seluruh Atribut";
-
-        modal.style.display = "flex";
-    }
-
-    function openEditModal(item) {
-        editingMasterId = item.id;
-        form.reset();
-
-        // Sembunyikan form tambah bulk
-        bulkFields.style.display = "none";
-        singleFields.style.display = "block";
-
-        // Nonaktifkan validasi empat input bulk
-        bulkFields.querySelectorAll("input").forEach(input => {
-            input.required = false;
-        });
-
-        // Aktifkan validasi nama atribut yang diedit
-        document.getElementById("inputNamaData").required = true;
-
-        document.getElementById("modalTitle").textContent =
-            "Edit " + categoryConfig[activeCategory].label;
-
-        modalDescription.textContent =
-            "Perbarui informasi atribut yang dipilih.";
-
-        submitMasterButton.textContent = "Simpan Perubahan";
-
-        document.getElementById("inputNamaData").value =
-            item.nama || "";
-
-        document.getElementById("inputDeskripsiData").value =
-            item.deskripsi || "";
-
-        modal.style.display = "flex";
-    }
-
-    document.getElementById("btnCloseModal")
-        .addEventListener("click", closeMasterModal);
-
-    document.getElementById("btnBatalModal")
-        .addEventListener("click", closeMasterModal);
-
-    document.getElementById("btnAddData")
-        .addEventListener("click", openBulkModal);
-
-    // ==========================================
-    // MODAL DAN FORM DATA PELATIHAN
-    // ==========================================
-
-    const trainingModal = document.getElementById("modalTambahPelatihan");
-    const trainingForm = document.getElementById("formTambahPelatihan");
-
-    function closeTrainingModal() {
-        trainingModal.style.display = "none";
-        trainingForm.reset();
-    }
-
-    document.getElementById("btnClosePelatihan")
-        .addEventListener("click", closeTrainingModal);
-
-    document.getElementById("btnBatalPelatihan")
-        .addEventListener("click", closeTrainingModal);
-
-    trainingForm.addEventListener("submit", async function (event) {
-
-        event.preventDefault();
-
-        const data = {
-            jenis_ikan: document.getElementById("inputJenisIkan").value,
-            alat_tangkap: document.getElementById("inputAlatTangkap").value,
-            wilayah: document.getElementById("inputWilayah").value,
-            musim: document.getElementById("inputMusim").value,
-            produksi_kg: document.getElementById("inputProduksi").value
-        };
-
-        const submitButton = trainingForm.querySelector(
-            'button[type="submit"]'
-        );
-
-        submitButton.disabled = true;
-
-        try {
-
-            const response = await fetch(
-                "/SIPIKA/backend/data-produksi",
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    credentials: "same-origin",
-                    body: JSON.stringify(data)
-                }
-            );
-
-            const result = await response.json();
-
-            if (!response.ok || result.status !== "success") {
-                throw new Error(
-                    result.message || "Gagal menyimpan data pelatihan."
-                );
-            }
-
-            alert("Data pelatihan berhasil ditambahkan!");
-            closeTrainingModal();
-
-        } catch (error) {
-
-            alert(error.message);
-
-        } finally {
-
-            submitButton.disabled = false;
-
-        }
-    });
-
-    // ==========================================
-    // SIMPAN DATA REFERENSI
-    // ==========================================
-
-    form.addEventListener("submit", async function (event) {
-
-        event.preventDefault();
-
-        const submitButton = form.querySelector(
-            'button[type="submit"]'
-        );
-
-        submitButton.disabled = true;
-
-        try {
-
-            // ==================================
-            // MODE EDIT SATU ATRIBUT
-            // ==================================
-
-            if (editingMasterId !== null) {
-
-                const nama = document.getElementById("inputNamaData")
-                    .value.trim();
-
-                const deskripsi = document.getElementById("inputDeskripsiData")
-                    .value.trim();
-
-                if (!nama) {
-                    throw new Error("Nama atribut wajib diisi.");
-                }
-
-                const existingData = masterRows.find(
-                    item => String(item.id) === String(editingMasterId)
-                );
-
-                const payload = {
-                    nama: nama,
-                    deskripsi: deskripsi,
-                    status: existingData?.status || "Aktif"
-                };
-
-                await masterRequest(
-                    `${MASTER_API_URL}/${activeCategory}/${editingMasterId}`,
-                    {
-                        method: "PUT",
-                        body: JSON.stringify(payload)
-                    }
-                );
-
-                showMasterMessage("Data berhasil diperbarui.");
-
-            } else {
-
-                // ==================================
-                // MODE TAMBAH SELURUH ATRIBUT
-                // ==================================
-
-                const jenisIkan = document.getElementById(
-                    "inputBulkJenisIkan"
-                ).value.trim();
-
-                const alatTangkap = document.getElementById(
-                    "inputBulkAlatTangkap"
-                ).value.trim();
-
-                const wilayah = document.getElementById(
-                    "inputBulkWilayah"
-                ).value.trim();
-
-                const musim = document.getElementById(
-                    "inputBulkMusim"
-                ).value.trim();
-
-                if (!jenisIkan || !alatTangkap || !wilayah || !musim) {
-                    throw new Error(
-                        "Semua kelompok atribut wajib diisi."
-                    );
-                }
-
-                const payload = {
-                    jenis_ikan: [
-                        {
-                            nama: jenisIkan,
-                            deskripsi: ""
-                        }
-                    ],
-
-                    alat_tangkap: [
-                        {
-                            nama: alatTangkap,
-                            deskripsi: ""
-                        }
-                    ],
-
-                    wilayah: [
-                        {
-                            nama: wilayah,
-                            deskripsi: ""
-                        }
-                    ],
-
-                    musim: [
-                        {
-                            nama: musim,
-                            deskripsi: ""
-                        }
-                    ]
-                };
-
-                await masterRequest(
-                    `${MASTER_API_URL}/bulk`,
-                    {
-                        method: "POST",
-                        body: JSON.stringify(payload)
-                    }
-                );
-
-                showMasterMessage(
-                    "Seluruh atribut berhasil ditambahkan."
-                );
-            }
-
-            closeMasterModal();
-
-            await loadMasterData();
-
-        } catch (error) {
-
-            showMasterMessage(error.message);
-
-        } finally {
-
-            submitButton.disabled = false;
-
-        }
-    });
-
-    // ==========================================
-    // AKSI EDIT, HAPUS, DAN UBAH STATUS
-    // ==========================================
-
-    tableBody.addEventListener("click", async function (event) {
-
-        const button = event.target.closest("[data-action]");
-
-        if (!button) return;
-
-        const id = button.dataset.id;
-        const action = button.dataset.action;
-
-        // EDIT
-        if (action === "edit") {
-
-            const item = masterRows.find(
-                data => String(data.id) === String(id)
-            );
-
-            if (!item) return;
-
-            openEditModal(item);
-            return;
-        }
-
-        // UBAH STATUS
-        if (action === "toggle-status") {
-
-            const item = masterRows.find(
-                data => String(data.id) === String(id)
-            );
-
-            if (!item) return;
-
-            const newStatus = item.status === "Aktif"
-                ? "Nonaktif"
-                : "Aktif";
-
-            const confirmed = confirm(
-                `Apakah Anda yakin ingin mengubah status data "${item.nama}" menjadi ${newStatus}?`
-            );
-
-            if (!confirmed) return;
-
-            try {
-
-                await masterRequest(
-                    `${MASTER_API_URL}/${activeCategory}/${id}/status`,
-                    {
-                        method: "PATCH",
-                        body: JSON.stringify({
-                            status: newStatus
-                        })
-                    }
-                );
-
-                showMasterMessage(
-                    `Status data berhasil diubah menjadi ${newStatus}.`
-                );
-
-                await loadMasterData();
-
-            } catch (error) {
-
-                showMasterMessage(error.message);
-
-            }
-
-            return;
-        }
-
-        // HAPUS
-        if (action === "delete") {
-
-            const confirmed = confirm(
-                "Apakah Anda yakin ingin menghapus data ini?"
-            );
-
-            if (!confirmed) return;
-
-            try {
-
-                await masterRequest(
-                    `${MASTER_API_URL}/${activeCategory}/${id}`,
-                    {
-                        method: "DELETE"
-                    }
-                );
-
-                showMasterMessage("Data berhasil dihapus.");
-
-                await loadMasterData();
-
-            } catch (error) {
-
-                showMasterMessage(error.message);
-
-            }
-        }
-
-    });
-
-    // ==========================================
-    // PENCARIAN DATA REFERENSI
-    // ==========================================
-
-    document.getElementById("searchInput")
-        .addEventListener("input", renderMasterTable);
-
-    // ==========================================
-    // INISIALISASI
-    // ==========================================
+    document.getElementById("searchInput").value = "";
 
     loadMasterData();
+  };
 
+  // ==========================================
+  // PINDAH TAB
+  // ==========================================
+
+  window.switchTab = function (tab) {
+    const sectionReferensi = document.getElementById("sectionReferensi");
+    const sectionDataset = document.getElementById("sectionDataset");
+
+    const tabReferensi = document.getElementById("tabReferensi");
+    const tabDataset = document.getElementById("tabDataset");
+
+    if (tab === "referensi") {
+      sectionReferensi.style.display = "block";
+      sectionDataset.style.display = "none";
+
+      tabReferensi.classList.add("active");
+      tabDataset.classList.remove("active");
+    } else if (tab === "dataset") {
+      sectionReferensi.style.display = "none";
+      sectionDataset.style.display = "block";
+
+      tabDataset.classList.add("active");
+      tabReferensi.classList.remove("active");
+    }
+  };
+
+  // ==========================================
+  // MODAL TAMBAH DAN EDIT
+  // ==========================================
+
+  const modal = document.getElementById("modalTambahData");
+  const form = document.getElementById("formTambahData");
+
+  const bulkFields = document.getElementById("bulkAttributeFields");
+  const singleFields = document.getElementById("singleAttributeFields");
+
+  const modalDescription = document.getElementById("modalDescription");
+  const submitMasterButton = document.getElementById("btnSimpanMaster");
+
+  function closeMasterModal() {
+    modal.style.display = "none";
+    form.reset();
+    editingMasterId = null;
+  }
+
+  function openBulkModal() {
+    editingMasterId = null;
+    form.reset();
+
+    // Tampilkan form tambah seluruh atribut
+    bulkFields.style.display = "block";
+    singleFields.style.display = "none";
+
+    // Aktifkan validasi empat input bulk
+    bulkFields.querySelectorAll("input").forEach((input) => {
+      input.required = true;
+    });
+
+    // Nonaktifkan validasi input edit
+    document.getElementById("inputNamaData").required = false;
+
+    document.getElementById("modalTitle").textContent =
+      "Tambah Seluruh Atribut";
+
+    modalDescription.textContent =
+      "Masukkan seluruh kelompok atribut data referensi.";
+
+    submitMasterButton.textContent = "Simpan Seluruh Atribut";
+
+    modal.style.display = "flex";
+  }
+
+  function openEditModal(item) {
+    editingMasterId = item.id;
+    form.reset();
+
+    // Sembunyikan form tambah bulk
+    bulkFields.style.display = "none";
+    singleFields.style.display = "block";
+
+    // Nonaktifkan validasi empat input bulk
+    bulkFields.querySelectorAll("input").forEach((input) => {
+      input.required = false;
+    });
+
+    // Aktifkan validasi nama atribut yang diedit
+    document.getElementById("inputNamaData").required = true;
+
+    document.getElementById("modalTitle").textContent =
+      "Edit " + categoryConfig[activeCategory].label;
+
+    modalDescription.textContent = "Perbarui informasi atribut yang dipilih.";
+
+    submitMasterButton.textContent = "Simpan Perubahan";
+
+    document.getElementById("inputNamaData").value = item.nama || "";
+
+    document.getElementById("inputDeskripsiData").value = item.deskripsi || "";
+
+    modal.style.display = "flex";
+  }
+
+  document
+    .getElementById("btnCloseModal")
+    .addEventListener("click", closeMasterModal);
+
+  document
+    .getElementById("btnBatalModal")
+    .addEventListener("click", closeMasterModal);
+
+  document
+    .getElementById("btnAddData")
+    .addEventListener("click", openBulkModal);
+
+  // ==========================================
+  // MODAL DAN FORM DATA PELATIHAN
+  // ==========================================
+
+  const trainingModal = document.getElementById("modalTambahPelatihan");
+  const trainingForm = document.getElementById("formTambahPelatihan");
+
+  function closeTrainingModal() {
+    trainingModal.style.display = "none";
+    trainingForm.reset();
+  }
+
+  document
+    .getElementById("btnClosePelatihan")
+    .addEventListener("click", closeTrainingModal);
+
+  document
+    .getElementById("btnBatalPelatihan")
+    .addEventListener("click", closeTrainingModal);
+
+  trainingForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
+
+    const data = {
+      jenis_ikan: document.getElementById("inputJenisIkan").value,
+      alat_tangkap: document.getElementById("inputAlatTangkap").value,
+      wilayah: document.getElementById("inputWilayah").value,
+      musim: document.getElementById("inputMusim").value,
+      produksi_kg: document.getElementById("inputProduksi").value,
+    };
+
+    const submitButton = trainingForm.querySelector('button[type="submit"]');
+
+    submitButton.disabled = true;
+
+    try {
+      const response = await fetch("/SIPIKA/backend/data-produksi", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "same-origin",
+        body: JSON.stringify(data),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || result.status !== "success") {
+        throw new Error(result.message || "Gagal menyimpan data pelatihan.");
+      }
+
+      alert("Data pelatihan berhasil ditambahkan!");
+      closeTrainingModal();
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
+
+  // ==========================================
+  // SIMPAN DATA REFERENSI
+  // ==========================================
+
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
+
+    const submitButton = form.querySelector('button[type="submit"]');
+
+    submitButton.disabled = true;
+
+    try {
+      // ==================================
+      // MODE EDIT SATU ATRIBUT
+      // ==================================
+
+      if (editingMasterId !== null) {
+        const nama = document.getElementById("inputNamaData").value.trim();
+
+        const deskripsi = document
+          .getElementById("inputDeskripsiData")
+          .value.trim();
+
+        if (!nama) {
+          throw new Error("Nama atribut wajib diisi.");
+        }
+
+        const existingData = masterRows.find(
+          (item) => String(item.id) === String(editingMasterId),
+        );
+
+        const payload = {
+          nama: nama,
+          deskripsi: deskripsi,
+          status: existingData?.status || "Aktif",
+        };
+
+        await masterRequest(
+          `${MASTER_API_URL}/${activeCategory}/${editingMasterId}`,
+          {
+            method: "PUT",
+            body: JSON.stringify(payload),
+          },
+        );
+
+        showMasterMessage("Data berhasil diperbarui.");
+      } else {
+        // ==================================
+        // MODE TAMBAH SELURUH ATRIBUT
+        // ==================================
+
+        const jenisIkan = document
+          .getElementById("inputBulkJenisIkan")
+          .value.trim();
+
+        const alatTangkap = document
+          .getElementById("inputBulkAlatTangkap")
+          .value.trim();
+
+        const wilayah = document
+          .getElementById("inputBulkWilayah")
+          .value.trim();
+
+        const musim = document.getElementById("inputBulkMusim").value.trim();
+
+        // Validasi seluruh data kosong
+        if (!jenisIkan && !alatTangkap && !wilayah && !musim) {
+          throw new Error("Seluruh data wajib diisi!");
+        }
+
+        // Validasi setiap atribut
+        if (!jenisIkan) {
+          throw new Error("Jenis ikan wajib diisi!");
+        }
+
+        if (!alatTangkap) {
+          throw new Error("Alat tangkap wajib diisi!");
+        }
+
+        if (!wilayah) {
+          throw new Error("Wilayah wajib diisi!");
+        }
+
+        if (!musim) {
+          throw new Error("Musim wajib diisi!");
+        }
+
+        const payload = {
+          jenis_ikan: [
+            {
+              nama: jenisIkan,
+              deskripsi: "",
+            },
+          ],
+
+          alat_tangkap: [
+            {
+              nama: alatTangkap,
+              deskripsi: "",
+            },
+          ],
+
+          wilayah: [
+            {
+              nama: wilayah,
+              deskripsi: "",
+            },
+          ],
+
+          musim: [
+            {
+              nama: musim,
+              deskripsi: "",
+            },
+          ],
+        };
+
+        await masterRequest(`${MASTER_API_URL}/bulk`, {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+
+        showMasterMessage("Seluruh atribut berhasil ditambahkan.");
+      }
+
+      closeMasterModal();
+
+      await loadMasterData();
+    } catch (error) {
+      showMasterMessage(error.message);
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
+
+  // ==========================================
+  // AKSI EDIT, HAPUS, DAN UBAH STATUS
+  // ==========================================
+
+  tableBody.addEventListener("click", async function (event) {
+    const button = event.target.closest("[data-action]");
+
+    if (!button) return;
+
+    const id = button.dataset.id;
+    const action = button.dataset.action;
+
+    // EDIT
+    if (action === "edit") {
+      const item = masterRows.find((data) => String(data.id) === String(id));
+
+      if (!item) return;
+
+      openEditModal(item);
+      return;
+    }
+
+    // UBAH STATUS
+    if (action === "toggle-status") {
+      const item = masterRows.find((data) => String(data.id) === String(id));
+
+      if (!item) return;
+
+      const newStatus = item.status === "Aktif" ? "Nonaktif" : "Aktif";
+
+      const confirmed = confirm(
+        `Apakah Anda yakin ingin mengubah status data "${item.nama}" menjadi ${newStatus}?`,
+      );
+
+      if (!confirmed) return;
+
+      try {
+        await masterRequest(
+          `${MASTER_API_URL}/${activeCategory}/${id}/status`,
+          {
+            method: "PATCH",
+            body: JSON.stringify({
+              status: newStatus,
+            }),
+          },
+        );
+
+        showMasterMessage(`Status data berhasil diubah menjadi ${newStatus}.`);
+
+        await loadMasterData();
+      } catch (error) {
+        showMasterMessage(error.message);
+      }
+
+      return;
+    }
+
+    // HAPUS
+    if (action === "delete") {
+      const confirmed = confirm("Apakah Anda yakin ingin menghapus data ini?");
+
+      if (!confirmed) return;
+
+      try {
+        await masterRequest(`${MASTER_API_URL}/${activeCategory}/${id}`, {
+          method: "DELETE",
+        });
+
+        showMasterMessage("Data berhasil dihapus.");
+
+        await loadMasterData();
+      } catch (error) {
+        showMasterMessage(error.message);
+      }
+    }
+  });
+
+  // ==========================================
+  // PENCARIAN DATA REFERENSI
+  // ==========================================
+
+  document
+    .getElementById("searchInput")
+    .addEventListener("input", renderMasterTable);
+
+  // ==========================================
+  // INISIALISASI
+  // ==========================================
+
+  loadMasterData();
 });
-
 
 // ==========================================
 // ADMIN - DAFTAR DATASET
 // ==========================================
 
 document.addEventListener("DOMContentLoaded", function () {
-    const datasetTableBody = document.getElementById("datasetTableBody");
+  const datasetTableBody = document.getElementById("datasetTableBody");
 
-    // Pastikan hanya berjalan pada halaman Data Master
-    if (!datasetTableBody) return;
+  // Pastikan hanya berjalan pada halaman Data Master
+  if (!datasetTableBody) return;
 
-    const DATASET_API_URL = "/SIPIKA/backend/admin/datasets";
-    const searchDatasetInput = document.getElementById("searchDatasetInput");
+  const DATASET_API_URL = "/SIPIKA/backend/admin/datasets";
+  const searchDatasetInput = document.getElementById("searchDatasetInput");
 
-    let datasetList = [];
+  let datasetList = [];
 
-    async function loadDataset() {
-        datasetTableBody.innerHTML = `
+  async function loadDataset() {
+    datasetTableBody.innerHTML = `
             <tr>
                 <td colspan="6" class="text-center">
                     Memuat data dataset...
@@ -1966,370 +1735,354 @@ document.addEventListener("DOMContentLoaded", function () {
             </tr>
         `;
 
-        try {
-            const response = await fetch(DATASET_API_URL, {
-                method: "GET",
-                credentials: "same-origin"
-            });
+    try {
+      const response = await fetch(DATASET_API_URL, {
+        method: "GET",
+        credentials: "same-origin",
+      });
 
-            const result = await response.json();
+      const result = await response.json();
 
-            if (!response.ok || result.status !== "success") {
-                throw new Error(result.message || "Gagal mengambil dataset.");
-            }
+      if (!response.ok || result.status !== "success") {
+        throw new Error(result.message || "Gagal mengambil dataset.");
+      }
 
-            datasetList = Array.isArray(result.data) ? result.data : [];
-            window.adminDatasetList = datasetList;
+      datasetList = Array.isArray(result.data) ? result.data : [];
+      window.adminDatasetList = datasetList;
 
-            renderDataset(datasetList);
+      renderDataset(datasetList);
+    } catch (error) {
+      console.error("Gagal memuat dataset:", error);
 
-        } catch (error) {
-            console.error("Gagal memuat dataset:", error);
+      datasetTableBody.innerHTML = "";
 
-            datasetTableBody.innerHTML = "";
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
 
-            const row = document.createElement("tr");
-            const cell = document.createElement("td");
+      cell.colSpan = 6;
+      cell.className = "text-center";
+      cell.textContent = error.message || "Gagal memuat data dataset.";
 
-            cell.colSpan = 6;
-            cell.className = "text-center";
-            cell.textContent = error.message || "Gagal memuat data dataset.";
-
-            row.appendChild(cell);
-            datasetTableBody.appendChild(row);
-        }
+      row.appendChild(cell);
+      datasetTableBody.appendChild(row);
     }
+  }
 
+  function renderDataset(data) {
+    datasetTableBody.innerHTML = "";
 
-    function renderDataset(data) {
-        datasetTableBody.innerHTML = "";
-
-        if (data.length === 0) {
-            datasetTableBody.innerHTML = `
+    if (data.length === 0) {
+      datasetTableBody.innerHTML = `
             <tr>
                 <td colspan="6" class="text-center">
                     Belum ada dataset yang diunggah.
                 </td>
             </tr>
         `;
-            return;
-        }
-
-        data.forEach((dataset, index) => {
-            const row = document.createElement("tr");
-
-            const tanggal = dataset.created_at
-                ? new Date(
-                    String(dataset.created_at).replace(" ", "T")
-                ).toLocaleDateString("id-ID", {
-                    day: "2-digit",
-                    month: "short",
-                    year: "numeric"
-                })
-                : "-";
-
-            // Nomor
-            const nomorCell = document.createElement("td");
-            nomorCell.textContent = index + 1;
-            row.appendChild(nomorCell);
-
-            // Nama Dataset
-            const namaCell = document.createElement("td");
-            namaCell.textContent = dataset.nama_file || "-";
-            namaCell.classList.add("fw-semibold");
-            row.appendChild(namaCell);
-
-            // Jumlah Data
-            const jumlahCell = document.createElement("td");
-            jumlahCell.textContent = Number(
-                dataset.jumlah_data || 0
-            ).toLocaleString("id-ID");
-            row.appendChild(jumlahCell);
-
-            // Tanggal Upload
-            const tanggalCell = document.createElement("td");
-            tanggalCell.textContent = tanggal;
-            row.appendChild(tanggalCell);
-
-            // Status
-            const statusCell = document.createElement("td");
-            const statusBadge = document.createElement("span");
-
-            statusBadge.textContent = dataset.status || "-";
-            statusBadge.classList.add(
-                "badge",
-                dataset.status === "Aktif"
-                    ? "badge-status-aktif"
-                    : "badge-status-nonaktif"
-            );
-
-            statusCell.appendChild(statusBadge);
-            row.appendChild(statusCell);
-
-            // Aksi
-            const actionCell = document.createElement("td");
-            const actionWrapper = document.createElement("div");
-            actionWrapper.className = "action-buttons";
-
-            const editButton = document.createElement("button");
-            editButton.type = "button";
-            editButton.className =
-                "btn-icon text-blue btn-edit btn-edit-dataset";
-            editButton.title = "Edit";
-            editButton.dataset.action = "edit";
-            editButton.dataset.id = dataset.id;
-            editButton.innerHTML = '<i class="fa-solid fa-pen"></i>';
-
-            const deleteButton = document.createElement("button");
-            deleteButton.type = "button";
-            deleteButton.className =
-                "btn-icon text-red btn-delete btn-delete-dataset";
-            deleteButton.title = "Hapus";
-            deleteButton.dataset.action = "delete";
-            deleteButton.dataset.id = dataset.id;
-            deleteButton.innerHTML =
-                '<i class="fa-solid fa-trash-can"></i>';
-
-            actionWrapper.appendChild(editButton);
-            actionWrapper.appendChild(deleteButton);
-            actionCell.appendChild(actionWrapper);
-            row.appendChild(actionCell);
-
-            datasetTableBody.appendChild(row);
-        });
+      return;
     }
 
+    data.forEach((dataset, index) => {
+      const row = document.createElement("tr");
 
-    // Pencarian dataset
-    if (searchDatasetInput) {
-        searchDatasetInput.addEventListener("input", function () {
-            const keyword = this.value.toLowerCase().trim();
+      const tanggal = dataset.created_at
+        ? new Date(
+            String(dataset.created_at).replace(" ", "T"),
+          ).toLocaleDateString("id-ID", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+          })
+        : "-";
 
-            const filteredData = datasetList.filter(dataset =>
-                String(dataset.nama_file || "")
-                    .toLowerCase()
-                    .includes(keyword)
-            );
+      // Nomor
+      const nomorCell = document.createElement("td");
+      nomorCell.textContent = index + 1;
+      row.appendChild(nomorCell);
 
-            renderDataset(filteredData);
-        });
-    }
+      // Nama Dataset
+      const namaCell = document.createElement("td");
+      namaCell.textContent = dataset.nama_file || "-";
+      namaCell.classList.add("fw-semibold");
+      row.appendChild(namaCell);
 
-    // Simpan fungsi agar dapat dipanggil dari bagian lain
-    window.loadAdminDataset = loadDataset;
+      // Jumlah Data
+      const jumlahCell = document.createElement("td");
+      jumlahCell.textContent = Number(dataset.jumlah_data || 0).toLocaleString(
+        "id-ID",
+      );
+      row.appendChild(jumlahCell);
 
-    // Ambil data ketika halaman dibuka
-    loadDataset();
+      // Tanggal Upload
+      const tanggalCell = document.createElement("td");
+      tanggalCell.textContent = tanggal;
+      row.appendChild(tanggalCell);
+
+      // Status
+      const statusCell = document.createElement("td");
+      const statusBadge = document.createElement("span");
+
+      statusBadge.textContent = dataset.status || "-";
+      statusBadge.classList.add(
+        "badge",
+        dataset.status === "Aktif"
+          ? "badge-status-aktif"
+          : "badge-status-nonaktif",
+      );
+
+      statusCell.appendChild(statusBadge);
+      row.appendChild(statusCell);
+
+      // Aksi
+      const actionCell = document.createElement("td");
+      const actionWrapper = document.createElement("div");
+      actionWrapper.className = "action-buttons";
+
+      const editButton = document.createElement("button");
+      editButton.type = "button";
+      editButton.className = "btn-icon text-blue btn-edit btn-edit-dataset";
+      editButton.title = "Edit";
+      editButton.dataset.action = "edit";
+      editButton.dataset.id = dataset.id;
+      editButton.innerHTML = '<i class="fa-solid fa-pen"></i>';
+
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className =
+        "btn-icon text-red btn-delete btn-delete-dataset";
+      deleteButton.title = "Hapus";
+      deleteButton.dataset.action = "delete";
+      deleteButton.dataset.id = dataset.id;
+      deleteButton.innerHTML = '<i class="fa-solid fa-trash-can"></i>';
+
+      actionWrapper.appendChild(editButton);
+      actionWrapper.appendChild(deleteButton);
+      actionCell.appendChild(actionWrapper);
+      row.appendChild(actionCell);
+
+      datasetTableBody.appendChild(row);
+    });
+  }
+
+  // Pencarian dataset
+  if (searchDatasetInput) {
+    searchDatasetInput.addEventListener("input", function () {
+      const keyword = this.value.toLowerCase().trim();
+
+      const filteredData = datasetList.filter((dataset) =>
+        String(dataset.nama_file || "")
+          .toLowerCase()
+          .includes(keyword),
+      );
+
+      renderDataset(filteredData);
+    });
+  }
+
+  // Simpan fungsi agar dapat dipanggil dari bagian lain
+  window.loadAdminDataset = loadDataset;
+
+  // Ambil data ketika halaman dibuka
+  loadDataset();
 });
-
 
 // ==========================================
 // ADMIN - UPLOAD DATASET CSV
 // ==========================================
 
 document.addEventListener("DOMContentLoaded", function () {
-    const uploadButton = document.getElementById("btnTambahDataset");
-    const fileInput = document.getElementById("inputFileDataset");
+  const uploadButton = document.getElementById("btnTambahDataset");
+  const fileInput = document.getElementById("inputFileDataset");
 
-    // Pastikan hanya berjalan pada halaman Data Master
-    if (!uploadButton || !fileInput) return;
+  // Pastikan hanya berjalan pada halaman Data Master
+  if (!uploadButton || !fileInput) return;
 
-    const DATASET_API_URL = "/SIPIKA/backend/admin/datasets";
+  const DATASET_API_URL = "/SIPIKA/backend/admin/datasets";
 
-    // Klik tombol upload untuk memilih file
-    uploadButton.addEventListener("click", function () {
-        fileInput.click();
-    });
+  // Klik tombol upload untuk memilih file
+  uploadButton.addEventListener("click", function () {
+    fileInput.click();
+  });
 
-    // Proses file setelah dipilih
-    fileInput.addEventListener("change", async function () {
-        const file = this.files[0];
+  // Proses file setelah dipilih
+  fileInput.addEventListener("change", async function () {
+    const file = this.files[0];
 
-        if (!file) return;
+    if (!file) return;
 
-        if (!file.name.toLowerCase().endsWith(".csv")) {
-            alert("Format file harus CSV.");
-            this.value = "";
-            return;
-        }
+    if (!file.name.toLowerCase().endsWith(".csv")) {
+      alert("Format file harus CSV.");
+      this.value = "";
+      return;
+    }
 
-        if (file.size > 10 * 1024 * 1024) {
-            alert("Ukuran file maksimal 10 MB.");
-            this.value = "";
-            return;
-        }
+    if (file.size > 10 * 1024 * 1024) {
+      alert("Ukuran file maksimal 10 MB.");
+      this.value = "";
+      return;
+    }
 
-        const formData = new FormData();
-        formData.append("dataset", file);
+    const formData = new FormData();
+    formData.append("dataset", file);
 
-        uploadButton.disabled = true;
-        uploadButton.textContent = "Mengunggah...";
+    uploadButton.disabled = true;
+    uploadButton.textContent = "Mengunggah...";
 
-        try {
-            const response = await fetch(DATASET_API_URL, {
-                method: "POST",
-                credentials: "same-origin",
-                body: formData
-            });
+    try {
+      const response = await fetch(DATASET_API_URL, {
+        method: "POST",
+        credentials: "same-origin",
+        body: formData,
+      });
 
-            const result = await response.json();
+      const result = await response.json();
 
-            if (!response.ok || result.status !== "success") {
-                throw new Error(result.message || "Upload dataset gagal.");
-            }
+      if (!response.ok || result.status !== "success") {
+        throw new Error(result.message || "Upload dataset gagal.");
+      }
 
-            alert(result.message || "Dataset berhasil diunggah.");
+      alert(result.message || "Dataset berhasil diunggah.");
 
-            // Muat ulang daftar dataset
-            if (typeof window.loadAdminDataset === "function") {
-                await window.loadAdminDataset();
-            }
-
-        } catch (error) {
-            console.error("Upload dataset gagal:", error);
-            alert(error.message || "Terjadi kesalahan saat mengunggah dataset.");
-        } finally {
-            uploadButton.disabled = false;
-            uploadButton.textContent = "Tambah Dataset";
-            fileInput.value = "";
-        }
-    });
+      // Muat ulang daftar dataset
+      if (typeof window.loadAdminDataset === "function") {
+        await window.loadAdminDataset();
+      }
+    } catch (error) {
+      console.error("Upload dataset gagal:", error);
+      alert(error.message || "Terjadi kesalahan saat mengunggah dataset.");
+    } finally {
+      uploadButton.disabled = false;
+      uploadButton.textContent = "Tambah Dataset";
+      fileInput.value = "";
+    }
+  });
 });
-
 
 // ==========================================
 // ADMIN - EDIT DATASET
 // ==========================================
 
 document.addEventListener("DOMContentLoaded", function () {
-    const datasetTableBody = document.getElementById("datasetTableBody");
-    const editModal = document.getElementById("modalEditDataset");
-    const editForm = document.getElementById("formEditDataset");
+  const datasetTableBody = document.getElementById("datasetTableBody");
+  const editModal = document.getElementById("modalEditDataset");
+  const editForm = document.getElementById("formEditDataset");
 
-    const inputNama = document.getElementById("editNamaDataset");
-    const inputJumlah = document.getElementById("editJumlahDataset");
+  const inputNama = document.getElementById("editNamaDataset");
+  const inputJumlah = document.getElementById("editJumlahDataset");
 
-    const closeButton = document.getElementById("btnCloseEditDataset");
-    const cancelButton = document.getElementById("btnBatalEditDataset");
+  const closeButton = document.getElementById("btnCloseEditDataset");
+  const cancelButton = document.getElementById("btnBatalEditDataset");
 
-    if (
-        !datasetTableBody ||
-        !editModal ||
-        !editForm ||
-        !inputNama ||
-        !inputJumlah
-    ) return;
+  if (
+    !datasetTableBody ||
+    !editModal ||
+    !editForm ||
+    !inputNama ||
+    !inputJumlah
+  )
+    return;
 
-    const DATASET_API_URL = "/SIPIKA/backend/admin/datasets";
+  const DATASET_API_URL = "/SIPIKA/backend/admin/datasets";
 
-    let selectedDatasetId = null;
+  let selectedDatasetId = null;
 
-    // Jumlah data hanya ditampilkan, tidak boleh diedit
-    inputJumlah.readOnly = true;
+  // Jumlah data hanya ditampilkan, tidak boleh diedit
+  inputJumlah.readOnly = true;
 
-    function closeEditModal() {
-        editModal.style.display = "none";
-        editForm.reset();
-        selectedDatasetId = null;
+  function closeEditModal() {
+    editModal.style.display = "none";
+    editForm.reset();
+    selectedDatasetId = null;
+  }
+
+  function openEditModal(dataset) {
+    selectedDatasetId = dataset.id;
+
+    inputNama.value = dataset.nama_file || "";
+    inputJumlah.value = dataset.jumlah_data || 0;
+
+    editModal.style.display = "flex";
+  }
+
+  // Klik tombol Edit pada tabel dataset
+  datasetTableBody.addEventListener("click", function (event) {
+    const editButton = event.target.closest('button[data-action="edit"]');
+
+    if (!editButton) return;
+
+    const datasetId = editButton.dataset.id;
+
+    const dataset = (window.adminDatasetList || []).find(
+      (item) => String(item.id) === String(datasetId),
+    );
+
+    if (dataset) {
+      openEditModal(dataset);
+    }
+  });
+
+  // Simpan perubahan nama dataset
+  editForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
+
+    if (!selectedDatasetId) return;
+
+    const namaFile = inputNama.value.trim();
+
+    if (!namaFile) {
+      alert("Nama dataset wajib diisi.");
+      return;
     }
 
-    function openEditModal(dataset) {
-        selectedDatasetId = dataset.id;
+    const submitButton = editForm.querySelector('button[type="submit"]');
 
-        inputNama.value = dataset.nama_file || "";
-        inputJumlah.value = dataset.jumlah_data || 0;
-
-        editModal.style.display = "flex";
+    if (submitButton) {
+      submitButton.disabled = true;
     }
 
-    // Klik tombol Edit pada tabel dataset
-    datasetTableBody.addEventListener("click", function (event) {
-        const editButton = event.target.closest(
-            'button[data-action="edit"]'
-        );
+    try {
+      const response = await fetch(`${DATASET_API_URL}/${selectedDatasetId}`, {
+        method: "PUT",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          nama_file: namaFile,
+        }),
+      });
 
-        if (!editButton) return;
+      const result = await response.json();
 
-        const datasetId = editButton.dataset.id;
+      if (!response.ok || result.status !== "success") {
+        throw new Error(result.message || "Gagal memperbarui dataset.");
+      }
 
-        const dataset = (window.adminDatasetList || [])
-            .find(item => String(item.id) === String(datasetId));
+      alert(result.message || "Dataset berhasil diperbarui.");
 
-        if (dataset) {
-            openEditModal(dataset);
-        }
-    });
+      closeEditModal();
 
-    // Simpan perubahan nama dataset
-    editForm.addEventListener("submit", async function (event) {
-        event.preventDefault();
-
-        if (!selectedDatasetId) return;
-
-        const namaFile = inputNama.value.trim();
-
-        if (!namaFile) {
-            alert("Nama dataset wajib diisi.");
-            return;
-        }
-
-        const submitButton = editForm.querySelector(
-            'button[type="submit"]'
-        );
-
-        if (submitButton) {
-            submitButton.disabled = true;
-        }
-
-        try {
-            const response = await fetch(
-                `${DATASET_API_URL}/${selectedDatasetId}`,
-                {
-                    method: "PUT",
-                    credentials: "same-origin",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        nama_file: namaFile
-                    })
-                }
-            );
-
-            const result = await response.json();
-
-            if (!response.ok || result.status !== "success") {
-                throw new Error(
-                    result.message || "Gagal memperbarui dataset."
-                );
-            }
-
-            alert(result.message || "Dataset berhasil diperbarui.");
-
-            closeEditModal();
-
-            if (typeof window.loadAdminDataset === "function") {
-                await window.loadAdminDataset();
-            }
-
-        } catch (error) {
-            console.error("Edit dataset gagal:", error);
-            alert(error.message);
-        } finally {
-            if (submitButton) {
-                submitButton.disabled = false;
-            }
-        }
-    });
-
-    // Tombol tutup dan batal
-    if (closeButton) {
-        closeButton.addEventListener("click", closeEditModal);
+      if (typeof window.loadAdminDataset === "function") {
+        await window.loadAdminDataset();
+      }
+    } catch (error) {
+      console.error("Edit dataset gagal:", error);
+      alert(error.message);
+    } finally {
+      if (submitButton) {
+        submitButton.disabled = false;
+      }
     }
+  });
 
-    if (cancelButton) {
-        cancelButton.addEventListener("click", closeEditModal);
-    }
+  // Tombol tutup dan batal
+  if (closeButton) {
+    closeButton.addEventListener("click", closeEditModal);
+  }
+
+  if (cancelButton) {
+    cancelButton.addEventListener("click", closeEditModal);
+  }
 });
 
 // ==========================================
@@ -2337,71 +2090,62 @@ document.addEventListener("DOMContentLoaded", function () {
 // ==========================================
 
 document.addEventListener("DOMContentLoaded", function () {
-    const datasetTableBody = document.getElementById("datasetTableBody");
+  const datasetTableBody = document.getElementById("datasetTableBody");
 
-    if (!datasetTableBody) return;
+  if (!datasetTableBody) return;
 
-    const DATASET_API_URL = "/SIPIKA/backend/admin/datasets";
+  const DATASET_API_URL = "/SIPIKA/backend/admin/datasets";
 
-    datasetTableBody.addEventListener("click", async function (event) {
-        const deleteButton = event.target.closest(
-            'button[data-action="delete"]'
-        );
+  datasetTableBody.addEventListener("click", async function (event) {
+    const deleteButton = event.target.closest('button[data-action="delete"]');
 
-        if (!deleteButton) return;
+    if (!deleteButton) return;
 
-        const datasetId = deleteButton.dataset.id;
+    const datasetId = deleteButton.dataset.id;
 
-        if (!datasetId) return;
+    if (!datasetId) return;
 
-        const dataset = (window.adminDatasetList || [])
-            .find(item => String(item.id) === String(datasetId));
+    const dataset = (window.adminDatasetList || []).find(
+      (item) => String(item.id) === String(datasetId),
+    );
 
-        const namaDataset = dataset
-            ? dataset.nama_file
-            : "dataset ini";
+    const namaDataset = dataset ? dataset.nama_file : "dataset ini";
 
-        const konfirmasi = confirm(
-            `Apakah Anda yakin ingin menghapus dataset "${namaDataset}"?\n\n` +
-            "Data dataset beserta seluruh detail barisnya akan dihapus."
-        );
+    const konfirmasi = confirm(
+      `Apakah Anda yakin ingin menghapus dataset "${namaDataset}"?\n\n` +
+        "Data dataset beserta seluruh detail barisnya akan dihapus.",
+    );
 
-        if (!konfirmasi) return;
+    if (!konfirmasi) return;
 
-        const originalContent = deleteButton.innerHTML;
+    const originalContent = deleteButton.innerHTML;
 
-        deleteButton.disabled = true;
-        deleteButton.textContent = "Menghapus...";
+    deleteButton.disabled = true;
+    deleteButton.textContent = "Menghapus...";
 
-        try {
-            const response = await fetch(
-                `${DATASET_API_URL}/${datasetId}`,
-                {
-                    method: "DELETE",
-                    credentials: "same-origin"
-                }
-            );
+    try {
+      const response = await fetch(`${DATASET_API_URL}/${datasetId}`, {
+        method: "DELETE",
+        credentials: "same-origin",
+      });
 
-            const result = await response.json();
+      const result = await response.json();
 
-            if (!response.ok || result.status !== "success") {
-                throw new Error(
-                    result.message || "Gagal menghapus dataset."
-                );
-            }
+      if (!response.ok || result.status !== "success") {
+        throw new Error(result.message || "Gagal menghapus dataset.");
+      }
 
-            alert(result.message || "Dataset berhasil dihapus.");
+      alert(result.message || "Dataset berhasil dihapus.");
 
-            if (typeof window.loadAdminDataset === "function") {
-                await window.loadAdminDataset();
-            }
+      if (typeof window.loadAdminDataset === "function") {
+        await window.loadAdminDataset();
+      }
+    } catch (error) {
+      console.error("Hapus dataset gagal:", error);
+      alert(error.message || "Terjadi kesalahan saat menghapus dataset.");
 
-        } catch (error) {
-            console.error("Hapus dataset gagal:", error);
-            alert(error.message || "Terjadi kesalahan saat menghapus dataset.");
-
-            deleteButton.disabled = false;
-            deleteButton.innerHTML = originalContent;
-        }
-    });
+      deleteButton.disabled = false;
+      deleteButton.innerHTML = originalContent;
+    }
+  });
 });
