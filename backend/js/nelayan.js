@@ -13,13 +13,10 @@ async function loadReferenceDropdown(endpoint, elementId, placeholder) {
   if (!select) return;
 
   try {
-    const response = await fetch(
-      `/SIPIKA/backend/master-data/${endpoint}`,
-      {
-        method: "GET",
-        credentials: "same-origin",
-      }
-    );
+    const response = await fetch(`/SIPIKA/backend/master-data/${endpoint}`, {
+      method: "GET",
+      credentials: "same-origin",
+    });
 
     const result = await response.json();
 
@@ -49,7 +46,6 @@ async function loadReferenceDropdown(endpoint, elementId, placeholder) {
 
       select.appendChild(option);
     });
-
   } catch (error) {
     console.error(`Gagal memuat ${elementId}:`, error);
     alert(`Gagal memuat data ${placeholder}. Silakan muat ulang halaman.`);
@@ -98,6 +94,41 @@ if (classificationForm) {
       wilayah: document.getElementById("wilayah").value,
       musim: document.getElementById("musim").value,
     };
+
+    // Validasi data sebelum proses klasifikasi
+    const fields = [
+      { label: "Jenis ikan", value: data.jenis_ikan },
+      { label: "Alat tangkap", value: data.alat_tangkap },
+      { label: "Wilayah penangkapan", value: data.wilayah },
+      { label: "Musim penangkapan", value: data.musim },
+    ];
+
+    const emptyFields = fields.filter((field) => !field.value.trim());
+
+    // Jika semua kolom kosong
+    if (emptyFields.length === 4) {
+      alert("Mohon lengkapi seluruh data tangkapan ikan terlebih dahulu!");
+      return;
+    }
+
+    // Jika hanya beberapa kolom kosong
+    // Jika semua kolom kosong
+    if (emptyFields.length === 4) {
+      alert("Mohon lengkapi seluruh data tangkapan ikan terlebih dahulu!");
+      return;
+    }
+
+    // Jika lebih dari satu kolom kosong
+    if (emptyFields.length > 1) {
+      alert("Mohon lengkapi data tangkapan ikan yang masih kosong!");
+      return;
+    }
+
+    // Jika hanya satu kolom kosong
+    if (emptyFields.length === 1) {
+      alert(`${emptyFields[0].label} tidak boleh kosong!`);
+      return;
+    }
 
     // Mengubah tombol menjadi kondisi loading
     classifyButton.disabled = true;
